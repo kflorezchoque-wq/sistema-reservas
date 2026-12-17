@@ -5,6 +5,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  Headphones,
   Loader2,
   MessageCircle,
   RefreshCw,
@@ -443,6 +444,15 @@ export default function BookingPage() {
             )}
           </div>
         </main>
+
+        <footer className="py-6 px-4 text-center">
+          <div className="inline-flex items-center justify-center gap-1.5 text-xs text-slate-400">
+            <Headphones className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              Powered by <span className="font-medium text-slate-300">F-Nexus Systems</span>
+            </span>
+          </div>
+        </footer>
       </div>
     );
   }
@@ -553,6 +563,15 @@ export default function BookingPage() {
             </div>
           </div>
         </main>
+
+        <footer className="py-6 px-4 text-center">
+          <div className="inline-flex items-center justify-center gap-1.5 text-xs text-slate-400">
+            <Headphones className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              Powered by <span className="font-medium text-slate-300">F-Nexus Systems</span>
+            </span>
+          </div>
+        </footer>
       </div>
     );
   }
@@ -560,7 +579,7 @@ export default function BookingPage() {
   const canConfirm = Boolean(!submitting && selectedService && selectedSlot);
 
   return (
-    <div className="min-h-screen bg-[#090a0f] text-[#f0f4fc] flex flex-col pb-24 lg:pb-12">
+    <div className="min-h-screen bg-[#090a0f] text-[#f0f4fc] flex flex-col pb-28 lg:pb-10">
       {/* Encabezado del local con logo y acento de marca */}
       <header className="sticky top-0 z-30 bg-[#11141e]/95 backdrop-blur-md border-b border-white/[0.08]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
@@ -1059,6 +1078,15 @@ export default function BookingPage() {
           </div>
         </form>
       </main>
+
+      <footer className="max-w-5xl w-full mx-auto px-4 sm:px-6 mt-10 pt-5 border-t border-white/[0.05] text-center">
+        <div className="inline-flex items-center justify-center gap-1.5 text-xs text-slate-400">
+          <Headphones className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>
+            Powered by <span className="font-medium text-slate-300">F-Nexus Systems</span>
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }

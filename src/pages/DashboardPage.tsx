@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Loader2,
   LogOut,
+  Palette,
   QrCode,
   RefreshCw,
   Scissors,
@@ -15,7 +16,9 @@ import { extractErrorMessage, getCurrentUser, signOutUser } from '../lib/auth';
 import AppointmentsTab from '../components/dashboard/AppointmentsTab';
 import CatalogTab from '../components/dashboard/CatalogTab';
 import ScheduleTab from '../components/dashboard/ScheduleTab';
+import BrandTab from '../components/dashboard/BrandTab';
 import ShareQrTab from '../components/dashboard/ShareQrTab';
+import BusinessLogo from '../components/BusinessLogo';
 import type {
   Appointment,
   AuthUser,
@@ -25,7 +28,7 @@ import type {
   StaffMember,
 } from '../types/database';
 
-type DashboardTab = 'citas' | 'servicios' | 'horarios' | 'qr';
+type DashboardTab = 'citas' | 'servicios' | 'horarios' | 'marca' | 'qr';
 
 const TABS: {
   id: DashboardTab;
@@ -36,7 +39,8 @@ const TABS: {
   { id: 'citas', label: 'Citas', shortLabel: 'Citas', icon: Calendar },
   { id: 'servicios', label: 'Servicios y Personal', shortLabel: 'Servicios', icon: Scissors },
   { id: 'horarios', label: 'Horarios', shortLabel: 'Horarios', icon: Clock },
-  { id: 'qr', label: 'Mi Enlace y QR', shortLabel: 'Enlace y QR', icon: QrCode },
+  { id: 'marca', label: 'Marca y Logo', shortLabel: 'Marca', icon: Palette },
+  { id: 'qr', label: 'Mi Enlace y QR', shortLabel: 'QR y Link', icon: QrCode },
 ];
 
 export default function DashboardPage() {
@@ -180,19 +184,26 @@ export default function DashboardPage() {
         </div>
 
         <div className="px-4 py-5 border-b border-white/[0.08]">
-          <span className="inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-            NEGOCIO ACTIVO
-          </span>
-          <p className="text-sm font-bold text-white truncate mt-2">{business.name}</p>
-          <Link
-            to={`/${business.slug}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-mono font-medium text-[#a5b4fc] hover:text-white"
-          >
-            /{business.slug}
-            <ExternalLink className="w-3 h-3" />
-          </Link>
+          <div className="flex items-center gap-3">
+            <BusinessLogo
+              name={business.name}
+              logoUrl={business.logo_url}
+              primaryColor={business.primary_color}
+              size="md"
+            />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-white truncate">{business.name}</p>
+              <Link
+                to={`/${business.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-0.5 inline-flex items-center gap-1 text-xs font-mono font-medium text-[#a5b4fc] hover:text-white"
+              >
+                /{business.slug}
+                <ExternalLink className="w-3 h-3" />
+              </Link>
+            </div>
+          </div>
         </div>
 
         <nav className="flex-1 p-3 space-y-1">
@@ -232,7 +243,13 @@ export default function DashboardPage() {
 
       {/* Top Bar Móvil */}
       <header className="lg:hidden bg-[#11141e] border-b border-white/[0.08] px-4 h-14 flex items-center justify-between gap-3 no-print">
-        <div className="min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <BusinessLogo
+            name={business.name}
+            logoUrl={business.logo_url}
+            primaryColor={business.primary_color}
+            size="sm"
+          />
           <h1 className="text-base font-bold text-white truncate font-display">
             {business.name}
           </h1>
@@ -286,12 +303,19 @@ export default function DashboardPage() {
             />
           )}
 
+          {activeTab === 'marca' && (
+            <BrandTab
+              business={business}
+              onRefresh={() => loadDashboardData(false)}
+            />
+          )}
+
           {activeTab === 'qr' && <ShareQrTab business={business} />}
         </div>
       </main>
 
       {/* Bottom Tab Bar Móvil (Thumb Zone) */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#11141e]/95 backdrop-blur-md border-t border-white/[0.08] grid grid-cols-4 h-15 no-print">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#11141e]/95 backdrop-blur-md border-t border-white/[0.08] grid grid-cols-5 h-15 no-print">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -300,11 +324,11 @@ export default function DashboardPage() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors cursor-pointer ${
+              className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors cursor-pointer ${
                 isActive ? 'text-[#a5b4fc] font-semibold' : 'text-[#8b9bb4]'
               }`}
             >
-              <Icon className="w-5 h-5" />
+              <Icon className="w-4 h-4" />
               <span className="truncate max-w-full px-1">{tab.shortLabel}</span>
             </button>
           );

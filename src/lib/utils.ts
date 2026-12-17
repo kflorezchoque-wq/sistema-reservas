@@ -272,3 +272,90 @@ export function computeAvailableSlots(params: {
 
   return slots;
 }
+
+export const DEFAULT_BRAND_COLOR = '#6366f1';
+
+export const BRAND_COLOR_PRESETS: { name: string; hex: string }[] = [
+  { name: 'Índigo', hex: '#6366f1' },
+  { name: 'Esmeralda', hex: '#10b981' },
+  { name: 'Azul Cielo', hex: '#0ea5e9' },
+  { name: 'Violeta', hex: '#8b5cf6' },
+  { name: 'Rosa', hex: '#ec4899' },
+  { name: 'Ámbar', hex: '#f59e0b' },
+  { name: 'Rojo Rubí', hex: '#ef4444' },
+  { name: 'Turquesa', hex: '#14b8a6' },
+];
+
+export function normalizeHexColor(input: string | null | undefined): string {
+  if (!input) return DEFAULT_BRAND_COLOR;
+  const trimmed = input.trim();
+  const withHash = trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
+  if (/^#[0-9a-fA-F]{6}$/.test(withHash)) {
+    return withHash.toLowerCase();
+  }
+  if (/^#[0-9a-fA-F]{3}$/.test(withHash)) {
+    const [, r, g, b] = withHash;
+    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+  }
+  return DEFAULT_BRAND_COLOR;
+}
+
+export function isValidHexColor(input: string): boolean {
+  const trimmed = input.trim();
+  const withHash = trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
+  return /^#[0-9a-fA-F]{6}$/.test(withHash);
+}
+
+function parseHexRgb(hex: string): { r: number; g: number; b: number } {
+  const norm = normalizeHexColor(hex);
+  const r = parseInt(norm.slice(1, 3), 16);
+  const g = parseInt(norm.slice(3, 5), 16);
+  const b = parseInt(norm.slice(5, 7), 16);
+  return { r, g, b };
+}
+
+function getRelativeLuminance(hex: string): number {
+  const { r, g, b } = parseHexRgb(hex);
+  const toLinear = (c: number) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+/**
+ * Devuelve '#090a0f' o '#ffffff' asegurando contraste legible sobre botones/tarjetas con color de marca.
+ */
+export function getContrastTextColor(bgHex: string): string {
+  const lum = getRelativeLuminance(bgHex);
+  return lum > 0.36 ? '#090a0f' : '#ffffff';
+}
+
+export function hexToRgba(hex: string, alpha: number): string {
+  const { r, g, b } = parseHexRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/**
+ * Garantiza que un color usado como texto o icono sobre fondo oscuro (#090a0f / #11141e)
+ * mantenga suficiente luminosidad para ser legible en celular.
+ */
+export function getAccentReadableOnDark(hex: string): string {
+  const lum = getRelativeLuminance(hex);
+  if (lum >= 0.18) return normalizeHexColor(hex);
+  const { r, g, b } = parseHexRgb(hex);
+  const mix = (channel: number) => Math.min(255, Math.round(channel + (255 - channel) * 0.55));
+  return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+}
+
+export function isValidHttpUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+

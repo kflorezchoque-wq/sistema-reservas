@@ -21,7 +21,18 @@ import {
   signOutUser,
   signUpWithEmail,
 } from '../lib/auth';
-import { isValidPeruWhatsapp, isValidSlug, normalizePeruWhatsapp, slugify } from '../lib/utils';
+import {
+  DEFAULT_BRAND_COLOR,
+  getContrastTextColor,
+  isValidHttpUrl,
+  isValidPeruWhatsapp,
+  isValidSlug,
+  normalizeHexColor,
+  normalizePeruWhatsapp,
+  slugify,
+} from '../lib/utils';
+import BrandColorPicker from '../components/BrandColorPicker';
+import BusinessLogo from '../components/BusinessLogo';
 import type { AuthUser, Business } from '../types/database';
 
 type AuthMode = 'login' | 'register';
@@ -46,6 +57,8 @@ export default function HomePage() {
   const [bizSlug, setBizSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
   const [bizWhatsapp, setBizWhatsapp] = useState('51');
+  const [bizLogoUrl, setBizLogoUrl] = useState('');
+  const [bizPrimaryColor, setBizPrimaryColor] = useState(DEFAULT_BRAND_COLOR);
   const [onboardingLoading, setOnboardingLoading] = useState(false);
   const [onboardingError, setOnboardingError] = useState<string | null>(null);
 
@@ -183,6 +196,14 @@ export default function HomePage() {
       return;
     }
 
+    const cleanLogo = bizLogoUrl.trim();
+    if (cleanLogo && !isValidHttpUrl(cleanLogo)) {
+      setOnboardingError('La URL del logo debe empezar con https:// o http://');
+      return;
+    }
+
+    const normalizedColor = normalizeHexColor(bizPrimaryColor);
+
     setOnboardingLoading(true);
     try {
       const { data: existing, error: checkErr } = await neon
@@ -200,16 +221,28 @@ export default function HomePage() {
         return;
       }
 
-      const { data: createdList, error: insertErr } = await neon
+      const payload: Record<string, unknown> = {
+        owner_id: user.id,
+        name: cleanName,
+        slug: cleanSlug,
+        whatsapp: normalizedWa,
+        logo_url: cleanLogo || null,
+        primary_color: normalizedColor,
+        subscription_status: 'active',
+      };
+
+      let { data: createdList, error: insertErr } = await neon
         .from('businesses')
-        .insert({
-          owner_id: user.id,
-          name: cleanName,
-          slug: cleanSlug,
-          whatsapp: normalizedWa,
-          subscription_status: 'active',
-        })
+        .insert(payload)
         .select();
+
+      // Compatibilidad con esquemas existentes si aún no tienen primary_color
+      if (insertErr && insertErr.message.toLowerCase().includes('primary_color')) {
+        const { primary_color: _omit, ...compatPayload } = payload;
+        const retry = await neon.from('businesses').insert(compatPayload).select();
+        createdList = retry.data;
+        insertErr = retry.error;
+      }
 
       if (insertErr || !createdList || createdList.length === 0) {
         throw new Error(insertErr?.message || 'No se pudo guardar el negocio.');
@@ -536,10 +569,46 @@ export default function HomePage() {
                       />
                     </div>
 
+                    <div>
+                      <label className="block text-[0.75rem] font-semibold text-[#8b9bb4] mb-1.5">
+                        URL del logo (opcional)
+                      </label>
+                      <div className="flex items-center gap-2.5">
+                        <BusinessLogo
+                          name={bizName || 'N'}
+                          logoUrl={bizLogoUrl}
+                          primaryColor={bizPrimaryColor}
+                          size="md"
+                        />
+                        <input
+                          type="url"
+                          value={bizLogoUrl}
+                          onChange={(e) => setBizLogoUrl(e.target.value)}
+                          placeholder="https://ejemplo.com/mi-logo.png"
+                          className="flex-1 min-h-[42px] bg-[#090b10] border border-white/[0.08] text-white px-3.5 py-2 rounded-lg text-[0.82rem] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/25"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[0.75rem] font-semibold text-[#8b9bb4] mb-2">
+                        Color principal de tu marca
+                      </label>
+                      <BrandColorPicker
+                        value={bizPrimaryColor}
+                        onChange={setBizPrimaryColor}
+                        compact
+                      />
+                    </div>
+
                     <button
                       type="submit"
                       disabled={onboardingLoading}
-                      className="w-full min-h-[46px] bg-[#6366f1] hover:bg-[#4f46e5] disabled:opacity-60 text-white py-3 rounded-lg font-bold text-[0.85rem] shadow-[0_4px_16px_rgba(99,102,241,0.25)] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      style={{
+                        backgroundColor: normalizeHexColor(bizPrimaryColor),
+                        color: getContrastTextColor(normalizeHexColor(bizPrimaryColor)),
+                      }}
+                      className="w-full min-h-[46px] hover:opacity-95 disabled:opacity-60 py-3 rounded-lg font-bold text-[0.85rem] flex items-center justify-center gap-2 transition-opacity cursor-pointer"
                     >
                       {onboardingLoading ? (
                         <>

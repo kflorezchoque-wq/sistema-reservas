@@ -9,6 +9,7 @@ export interface Business {
   slug: string;
   whatsapp: string;
   logo_url?: string | null;
+  primary_color?: string | null;
   subscription_status?: SubscriptionStatus | null;
   trial_ends_at?: string | null;
 }

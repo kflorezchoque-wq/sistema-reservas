@@ -18,10 +18,17 @@ import {
   extractErrorMessage,
   getCurrentUser,
   isNeonConfigured,
+  isPreviewOriginOrNetworkError,
   signInWithEmail,
   signOutUser,
   signUpWithEmail,
 } from '../lib/auth';
+import {
+  disableDemoSession,
+  enableDemoSession,
+  getDemoState,
+  isDemoSessionActive,
+} from '../lib/demoMode';
 import {
   DEFAULT_BRAND_COLOR,
   getContrastTextColor,
@@ -52,6 +59,8 @@ export default function HomePage() {
   const [showPassword, setShowPassword] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authOfferDemo, setAuthOfferDemo] = useState(false);
+  const [isDemoActive, setIsDemoActive] = useState(false);
 
   // Onboarding del negocio (primer ingreso)
   const [bizName, setBizName] = useState('');
@@ -71,6 +80,7 @@ export default function HomePage() {
       const currentUser = await getCurrentUser();
       setUser(currentUser);
       if (currentUser) {
+        setIsDemoActive(false);
         const { data, error } = await neon
           .from('businesses')
           .select('*')
@@ -82,12 +92,26 @@ export default function HomePage() {
         } else {
           setBusiness(null);
         }
+      } else if (isDemoSessionActive()) {
+        const demo = getDemoState();
+        setIsDemoActive(true);
+        setUser(demo.user);
+        setBusiness(demo.business);
       } else {
+        setIsDemoActive(false);
         setBusiness(null);
       }
     } catch {
-      setUser(null);
-      setBusiness(null);
+      if (isDemoSessionActive()) {
+        const demo = getDemoState();
+        setIsDemoActive(true);
+        setUser(demo.user);
+        setBusiness(demo.business);
+      } else {
+        setIsDemoActive(false);
+        setUser(null);
+        setBusiness(null);
+      }
     } finally {
       setCheckingSession(false);
     }
@@ -97,14 +121,21 @@ export default function HomePage() {
     loadUserAndBusiness();
   }, []);
 
+  const handleEnterLocalDemo = () => {
+    enableDemoSession();
+    navigate('/dashboard');
+  };
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
+    setAuthOfferDemo(false);
 
     if (!neonReady) {
       setAuthError(
         'Falta configurar VITE_NEON_AUTH_URL y VITE_NEON_DATA_API_URL en las variables de entorno.'
       );
+      setAuthOfferDemo(true);
       return;
     }
 
@@ -132,6 +163,8 @@ export default function HomePage() {
           ? await signUpWithEmail(name.trim(), cleanEmail, password)
           : await signInWithEmail(cleanEmail, password);
 
+      disableDemoSession();
+      setIsDemoActive(false);
       setUser(loggedUser);
 
       const { data, error } = await neon
@@ -147,7 +180,14 @@ export default function HomePage() {
         setBusiness(null);
       }
     } catch (err) {
-      setAuthError(extractErrorMessage(err, 'No se pudo autenticar. Inténtalo de nuevo.'));
+      const rawMessage = extractErrorMessage(err, 'No se pudo autenticar. Inténtalo de nuevo.');
+      const isOriginOrNet = isPreviewOriginOrNetworkError(rawMessage);
+      setAuthError(
+        isOriginOrNet
+          ? `Neon Auth bloqueó el acceso desde este dominio de vista previa (${rawMessage}). Puedes entrar directamente al panel usando el modo prueba local.`
+          : rawMessage
+      );
+      setAuthOfferDemo(true);
     } finally {
       setAuthLoading(false);
     }
@@ -300,12 +340,15 @@ export default function HomePage() {
   };
 
   const handleSignOut = async () => {
+    disableDemoSession();
+    setIsDemoActive(false);
     try {
       await signOutUser();
+    } catch {
+      // Ignorar si ya expiró o era modo demo
+    } finally {
       setUser(null);
       setBusiness(null);
-    } catch {
-      // Ignorar si ya expiró
     }
   };
 
@@ -449,8 +492,14 @@ export default function HomePage() {
                   /* Usuario autenticado con negocio configurado */
                   <div className="space-y-5">
                     <div>
-                      <span className="inline-block font-mono text-[0.65rem] font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
-                        SESIÓN ACTIVA
+                      <span
+                        className={`inline-block font-mono text-[0.65rem] font-bold px-2.5 py-0.5 rounded border ${
+                          isDemoActive
+                            ? 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+                            : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                        }`}
+                      >
+                        {isDemoActive ? 'MODO PRUEBA LOCAL' : 'SESIÓN ACTIVA'}
                       </span>
                       <h2 className="text-2xl font-bold text-white mt-2">{business.name}</h2>
                       <p className="text-sm text-[#8b9bb4] mt-1">
@@ -660,8 +709,18 @@ export default function HomePage() {
 
                     <form onSubmit={handleAuthSubmit} className="space-y-3.5">
                       {authError && (
-                        <div className="p-3 text-xs text-rose-300 bg-rose-500/15 border border-rose-500/30 rounded-lg">
-                          {authError}
+                        <div className="p-3.5 text-xs text-rose-200 bg-rose-500/15 border border-rose-500/35 rounded-xl space-y-2.5">
+                          <p className="leading-relaxed">{authError}</p>
+                          {authOfferDemo && (
+                            <button
+                              type="button"
+                              onClick={handleEnterLocalDemo}
+                              className="w-full min-h-[42px] px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-[#090a0f] font-bold text-xs rounded-lg flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                            >
+                              <span>Entrar en modo prueba local</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       )}
 
@@ -746,6 +805,17 @@ export default function HomePage() {
                         )}
                       </button>
                     </form>
+
+                    <div className="mt-4 pt-3.5 border-t border-white/[0.08] text-center">
+                      <button
+                        type="button"
+                        onClick={handleEnterLocalDemo}
+                        className="w-full min-h-[40px] px-3.5 py-2 rounded-lg bg-[#161b26] hover:bg-white/[0.06] border border-white/[0.08] hover:border-amber-500/40 text-xs font-semibold text-amber-300 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <span>Entrar en modo prueba local (Barbería Demo)</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

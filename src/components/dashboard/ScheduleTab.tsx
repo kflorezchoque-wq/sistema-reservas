@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { neon } from '../../lib/neon';
 import { extractErrorMessage } from '../../lib/auth';
+import { mutateDemoState } from '../../lib/demoMode';
 import { DAYS_OF_WEEK, normalizeTimeHHMM } from '../../lib/utils';
 import type { Availability, Business } from '../../types/database';
 
 interface ScheduleTabProps {
   business: Business;
+  isDemoMode?: boolean;
   availability: Availability[];
   onRefresh: () => Promise<void>;
 }
@@ -22,6 +24,7 @@ interface DayRowState {
 
 export default function ScheduleTab({
   business,
+  isDemoMode = false,
   availability,
   onRefresh,
 }: ScheduleTabProps) {
@@ -68,34 +71,48 @@ export default function ScheduleTab({
 
     setSaving(true);
     try {
-      const toUpdate = rows.filter((r) => Boolean(r.id));
-      const toInsert = rows.filter((r) => !r.id);
-
-      await Promise.all(
-        toUpdate.map(async (r) => {
-          const { error: upErr } = await neon
-            .from('availability')
-            .update({
-              start_time: r.start_time,
-              end_time: r.end_time,
-              is_closed: r.is_closed,
-            })
-            .eq('id', r.id!);
-          if (upErr) throw new Error(upErr.message);
-        })
-      );
-
-      if (toInsert.length > 0) {
-        const { error: insErr } = await neon.from('availability').insert(
-          toInsert.map((r) => ({
+      if (isDemoMode) {
+        mutateDemoState((prev) => ({
+          ...prev,
+          availability: rows.map((r) => ({
+            id: r.id || `demo-av-${r.day_of_week}`,
             business_id: business.id,
             day_of_week: r.day_of_week,
             start_time: r.start_time,
             end_time: r.end_time,
             is_closed: r.is_closed,
-          }))
+          })),
+        }));
+      } else {
+        const toUpdate = rows.filter((r) => Boolean(r.id));
+        const toInsert = rows.filter((r) => !r.id);
+
+        await Promise.all(
+          toUpdate.map(async (r) => {
+            const { error: upErr } = await neon
+              .from('availability')
+              .update({
+                start_time: r.start_time,
+                end_time: r.end_time,
+                is_closed: r.is_closed,
+              })
+              .eq('id', r.id!);
+            if (upErr) throw new Error(upErr.message);
+          })
         );
-        if (insErr) throw new Error(insErr.message);
+
+        if (toInsert.length > 0) {
+          const { error: insErr } = await neon.from('availability').insert(
+            toInsert.map((r) => ({
+              business_id: business.id,
+              day_of_week: r.day_of_week,
+              start_time: r.start_time,
+              end_time: r.end_time,
+              is_closed: r.is_closed,
+            }))
+          );
+          if (insErr) throw new Error(insErr.message);
+        }
       }
 
       await onRefresh();

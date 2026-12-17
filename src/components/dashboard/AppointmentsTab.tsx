@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { neon } from '../../lib/neon';
 import { extractErrorMessage } from '../../lib/auth';
+import { mutateDemoState } from '../../lib/demoMode';
 import {
   formatCurrencyPEN,
   formatReadableDate,
@@ -28,6 +29,7 @@ import type {
 
 interface AppointmentsTabProps {
   business: Business;
+  isDemoMode?: boolean;
   appointments: Appointment[];
   services: Service[];
   staff: StaffMember[];
@@ -39,6 +41,7 @@ type StatusFilter = 'all' | AppointmentStatus;
 
 export default function AppointmentsTab({
   business,
+  isDemoMode = false,
   appointments,
   services,
   staff,
@@ -102,12 +105,21 @@ export default function AppointmentsTab({
     setActionError(null);
     setUpdatingId(id);
     try {
-      const { error } = await neon
-        .from('appointments')
-        .update({ status: newStatus })
-        .eq('id', id);
+      if (isDemoMode) {
+        mutateDemoState((prev) => ({
+          ...prev,
+          appointments: prev.appointments.map((a) =>
+            a.id === id ? { ...a, status: newStatus } : a
+          ),
+        }));
+      } else {
+        const { error } = await neon
+          .from('appointments')
+          .update({ status: newStatus })
+          .eq('id', id);
 
-      if (error) throw new Error(error.message);
+        if (error) throw new Error(error.message);
+      }
       await onRefresh();
     } catch (err) {
       setActionError(

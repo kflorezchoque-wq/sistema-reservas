@@ -15,6 +15,11 @@ import {
 import { neon } from '../lib/neon';
 import { extractErrorMessage } from '../lib/auth';
 import {
+  getDemoState,
+  isDemoSessionActive,
+  mutateDemoState,
+} from '../lib/demoMode';
+import {
   computeAvailableSlots,
   DEFAULT_BRAND_COLOR,
   formatCurrencyPEN,
@@ -56,6 +61,7 @@ export default function BookingPage() {
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isDemoBooking, setIsDemoBooking] = useState(false);
   const [business, setBusiness] = useState<Business | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
@@ -77,12 +83,60 @@ export default function BookingPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<ConfirmedBooking | null>(null);
 
+  const applyDemoData = () => {
+    const demo = getDemoState();
+    setIsDemoBooking(true);
+    setBusiness(demo.business);
+
+    if ((demo.business.subscription_status || '').toLowerCase().trim() === 'expired') {
+      return;
+    }
+
+    const activeServices = demo.services.filter((s) => s.is_active);
+    const activeStaff = demo.staff.filter((st) => st.is_active);
+    const demoBusy: PublicBusySlot[] = demo.appointments
+      .filter((a) => a.status !== 'cancelled')
+      .map((a) => ({
+        id: a.id,
+        business_id: a.business_id,
+        staff_id: a.staff_id,
+        appointment_date: a.appointment_date,
+        start_time: a.start_time,
+        end_time: a.end_time,
+        status: a.status,
+      }));
+
+    setServices(activeServices);
+    setStaff(activeStaff);
+    setAvailability(demo.availability);
+    setBusySlots(demoBusy);
+
+    if (activeServices.length > 0 && !selectedServiceId) {
+      setSelectedServiceId(activeServices[0].id);
+    }
+
+    const firstOpenDay = upcomingDates.find((d) => {
+      const av = demo.availability.find((a) => a.day_of_week === d.dayOfWeek);
+      return av && !av.is_closed;
+    });
+    if (firstOpenDay) {
+      setSelectedDate(firstOpenDay.dateISO);
+    }
+  };
+
   const fetchBusinessData = async () => {
     if (!slug) return;
     setLoading(true);
     setLoadError(null);
 
+    if (slug === 'barberia-demo' && (isDemoSessionActive() || !import.meta.env.VITE_NEON_DATA_API_URL)) {
+      applyDemoData();
+      setLoading(false);
+      return;
+    }
+
     try {
+      setIsDemoBooking(false);
       const { data: bizList, error: bizErr } = await neon
         .from('businesses')
         .select('*')
@@ -94,6 +148,11 @@ export default function BookingPage() {
       }
 
       if (!bizList || bizList.length === 0) {
+        if (slug === 'barberia-demo') {
+          applyDemoData();
+          setLoading(false);
+          return;
+        }
         setBusiness(null);
         setLoading(false);
         return;
@@ -102,7 +161,7 @@ export default function BookingPage() {
       const biz = bizList[0] as Business;
       setBusiness(biz);
 
-      if (biz.subscription_status === 'expired') {
+      if ((biz.subscription_status || '').toLowerCase().trim() === 'expired') {
         setLoading(false);
         return;
       }
@@ -155,9 +214,13 @@ export default function BookingPage() {
         setSelectedDate(firstOpenDay.dateISO);
       }
     } catch (err) {
-      setLoadError(
-        extractErrorMessage(err, 'No se pudo cargar la agenda de este negocio.')
-      );
+      if (slug === 'barberia-demo') {
+        applyDemoData();
+      } else {
+        setLoadError(
+          extractErrorMessage(err, 'No se pudo cargar la agenda de este negocio.')
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -245,13 +308,69 @@ export default function BookingPage() {
 
     setSubmitting(true);
     try {
-      const { data: latestBusy } = await neon
-        .from('public_busy_slots')
-        .select('*')
-        .eq('business_id', business.id)
-        .eq('appointment_date', selectedDate);
+      let refreshedBusy: PublicBusySlot[] = [];
 
-      const refreshedBusy = (latestBusy as PublicBusySlot[]) || [];
+      if (isDemoBooking) {
+        const latestDemo = getDemoState();
+        const latestDemoStatus = (latestDemo.business.subscription_status || '')
+          .toLowerCase()
+          .trim();
+
+        if (latestDemoStatus === 'expired') {
+          setBusiness((prev) =>
+            prev ? { ...prev, subscription_status: 'expired' } : prev
+          );
+          setSubmitting(false);
+          return;
+        }
+
+        refreshedBusy = latestDemo.appointments
+          .filter(
+            (a) => a.appointment_date === selectedDate && a.status !== 'cancelled'
+          )
+          .map((a) => ({
+            id: a.id,
+            business_id: a.business_id,
+            staff_id: a.staff_id,
+            appointment_date: a.appointment_date,
+            start_time: a.start_time,
+            end_time: a.end_time,
+            status: a.status,
+          }));
+      } else {
+        const [{ data: latestBiz }, { data: latestBusy }] = await Promise.all([
+          neon
+            .from('businesses')
+            .select('subscription_status')
+            .eq('id', business.id)
+            .limit(1),
+          neon
+            .from('public_busy_slots')
+            .select('*')
+            .eq('business_id', business.id)
+            .eq('appointment_date', selectedDate),
+        ]);
+
+        const latestStatus = (
+          (latestBiz?.[0] as { subscription_status?: string } | undefined)
+            ?.subscription_status ||
+          business.subscription_status ||
+          ''
+        )
+          .toLowerCase()
+          .trim();
+
+        if (latestStatus === 'expired') {
+          setBusiness((prev) =>
+            prev ? { ...prev, subscription_status: 'expired' } : prev
+          );
+          setSubmitting(false);
+          return;
+        }
+
+        refreshedBusy = (latestBusy as PublicBusySlot[]) || [];
+      }
+
       setBusySlots((prev) => [
         ...prev.filter((b) => b.appointment_date !== selectedDate),
         ...refreshedBusy,
@@ -281,21 +400,43 @@ export default function BookingPage() {
 
       const finalPhone = normalizePeruWhatsapp(cleanPhoneRaw) || digitsOnly;
 
-      const { error: insertErr } = await neon.from('appointments').insert({
-        business_id: business.id,
-        service_id: selectedService.id,
-        staff_id: matchingSlot.assignedStaffId,
-        customer_name: cleanName,
-        customer_phone: finalPhone,
-        appointment_date: selectedDate,
-        start_time: matchingSlot.startTime,
-        end_time: matchingSlot.endTime,
-        status: 'pending',
-        notes: notes.trim() || null,
-      });
+      if (isDemoBooking) {
+        mutateDemoState((prev) => ({
+          ...prev,
+          appointments: [
+            ...prev.appointments,
+            {
+              id: `demo-appt-${Date.now()}`,
+              business_id: business.id,
+              service_id: selectedService.id,
+              staff_id: matchingSlot.assignedStaffId,
+              customer_name: cleanName,
+              customer_phone: finalPhone,
+              appointment_date: selectedDate,
+              start_time: matchingSlot.startTime,
+              end_time: matchingSlot.endTime,
+              status: 'pending',
+              notes: notes.trim() || null,
+            },
+          ],
+        }));
+      } else {
+        const { error: insertErr } = await neon.from('appointments').insert({
+          business_id: business.id,
+          service_id: selectedService.id,
+          staff_id: matchingSlot.assignedStaffId,
+          customer_name: cleanName,
+          customer_phone: finalPhone,
+          appointment_date: selectedDate,
+          start_time: matchingSlot.startTime,
+          end_time: matchingSlot.endTime,
+          status: 'pending',
+          notes: notes.trim() || null,
+        });
 
-      if (insertErr) {
-        throw new Error(insertErr.message);
+        if (insertErr) {
+          throw new Error(insertErr.message);
+        }
       }
 
       const assignedStaffMember = matchingSlot.assignedStaffId
@@ -400,7 +541,7 @@ export default function BookingPage() {
   }
 
   // Estado expirado: aviso elegante
-  if (business.subscription_status === 'expired') {
+  if ((business.subscription_status || '').toLowerCase().trim() === 'expired') {
     return (
       <div className="min-h-screen bg-[#090a0f] flex flex-col">
         <header className="bg-[#11141e]/90 backdrop-blur-md border-b border-white/[0.08]">

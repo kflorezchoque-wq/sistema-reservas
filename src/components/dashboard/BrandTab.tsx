@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Check, Loader2, Trash2 } from 'lucide-react';
 import { neon } from '../../lib/neon';
 import { extractErrorMessage } from '../../lib/auth';
+import { updateDemoBusiness } from '../../lib/demoMode';
 import {
   DEFAULT_BRAND_COLOR,
   getAccentReadableOnDark,
@@ -17,10 +18,15 @@ import type { Business } from '../../types/database';
 
 interface BrandTabProps {
   business: Business;
+  isDemoMode?: boolean;
   onRefresh: () => Promise<void>;
 }
 
-export default function BrandTab({ business, onRefresh }: BrandTabProps) {
+export default function BrandTab({
+  business,
+  isDemoMode = false,
+  onRefresh,
+}: BrandTabProps) {
   const [logoUrl, setLogoUrl] = useState(business.logo_url || '');
   const [primaryColor, setPrimaryColor] = useState(
     normalizeHexColor(business.primary_color || DEFAULT_BRAND_COLOR)
@@ -61,27 +67,34 @@ export default function BrandTab({ business, onRefresh }: BrandTabProps) {
 
     setSaving(true);
     try {
-      let { error: upErr } = await neon
-        .from('businesses')
-        .update({
+      if (isDemoMode) {
+        updateDemoBusiness({
           logo_url: cleanLogo || null,
           primary_color: normalizedColor,
-        })
-        .eq('id', business.id);
-
-      // Compatibilidad con esquemas existentes si aún no tienen primary_color
-      if (upErr && upErr.message.toLowerCase().includes('primary_color')) {
-        const retry = await neon
+        });
+      } else {
+        let { error: upErr } = await neon
           .from('businesses')
-          .update({ logo_url: cleanLogo || null })
+          .update({
+            logo_url: cleanLogo || null,
+            primary_color: normalizedColor,
+          })
           .eq('id', business.id);
-        if (retry.error) throw new Error(retry.error.message);
-        throw new Error(
-          'Se guardó tu logo, pero falta agregar la columna primary_color (text) en la tabla businesses de Neon.'
-        );
-      }
 
-      if (upErr) throw new Error(upErr.message);
+        // Compatibilidad con esquemas existentes si aún no tienen primary_color
+        if (upErr && upErr.message.toLowerCase().includes('primary_color')) {
+          const retry = await neon
+            .from('businesses')
+            .update({ logo_url: cleanLogo || null })
+            .eq('id', business.id);
+          if (retry.error) throw new Error(retry.error.message);
+          throw new Error(
+            'Se guardó tu logo, pero falta agregar la columna primary_color (text) en la tabla businesses de Neon.'
+          );
+        }
+
+        if (upErr) throw new Error(upErr.message);
+      }
 
       await onRefresh();
       setSavedNotice(true);

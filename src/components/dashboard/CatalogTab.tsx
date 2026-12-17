@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { Loader2, Pencil, Plus, Power, Scissors, Users, X } from 'lucide-react';
 import { neon } from '../../lib/neon';
 import { extractErrorMessage } from '../../lib/auth';
+import { mutateDemoState } from '../../lib/demoMode';
 import { formatCurrencyPEN } from '../../lib/utils';
 import type { Business, Service, StaffMember } from '../../types/database';
 
 interface CatalogTabProps {
   business: Business;
+  isDemoMode?: boolean;
   services: Service[];
   staff: StaffMember[];
   onRefresh: () => Promise<void>;
@@ -14,6 +16,7 @@ interface CatalogTabProps {
 
 export default function CatalogTab({
   business,
+  isDemoMode = false,
   services,
   staff,
   onRefresh,
@@ -76,7 +79,28 @@ export default function CatalogTab({
 
     setServSaving(true);
     try {
-      if (editingServiceId) {
+      if (isDemoMode) {
+        mutateDemoState((prev) => ({
+          ...prev,
+          services: editingServiceId
+            ? prev.services.map((s) =>
+                s.id === editingServiceId
+                  ? { ...s, name: cleanName, duration_minutes: durationNum, price: priceNum }
+                  : s
+              )
+            : [
+                ...prev.services,
+                {
+                  id: `demo-srv-${Date.now()}`,
+                  business_id: business.id,
+                  name: cleanName,
+                  duration_minutes: durationNum,
+                  price: priceNum,
+                  is_active: true,
+                },
+              ],
+        }));
+      } else if (editingServiceId) {
         const { error } = await neon
           .from('services')
           .update({
@@ -109,11 +133,20 @@ export default function CatalogTab({
   const toggleServiceActive = async (service: Service) => {
     setTogglingId(service.id);
     try {
-      const { error } = await neon
-        .from('services')
-        .update({ is_active: !service.is_active })
-        .eq('id', service.id);
-      if (error) throw new Error(error.message);
+      if (isDemoMode) {
+        mutateDemoState((prev) => ({
+          ...prev,
+          services: prev.services.map((s) =>
+            s.id === service.id ? { ...s, is_active: !s.is_active } : s
+          ),
+        }));
+      } else {
+        const { error } = await neon
+          .from('services')
+          .update({ is_active: !service.is_active })
+          .eq('id', service.id);
+        if (error) throw new Error(error.message);
+      }
       await onRefresh();
     } catch (err) {
       setServError(extractErrorMessage(err, 'Error al actualizar el estado del servicio.'));
@@ -150,7 +183,27 @@ export default function CatalogTab({
 
     setStaffSaving(true);
     try {
-      if (editingStaffId) {
+      if (isDemoMode) {
+        mutateDemoState((prev) => ({
+          ...prev,
+          staff: editingStaffId
+            ? prev.staff.map((st) =>
+                st.id === editingStaffId
+                  ? { ...st, name: cleanName, specialty: staffSpecialty.trim() || null }
+                  : st
+              )
+            : [
+                ...prev.staff,
+                {
+                  id: `demo-staff-${Date.now()}`,
+                  business_id: business.id,
+                  name: cleanName,
+                  specialty: staffSpecialty.trim() || null,
+                  is_active: true,
+                },
+              ],
+        }));
+      } else if (editingStaffId) {
         const { error } = await neon
           .from('staff')
           .update({
@@ -181,11 +234,20 @@ export default function CatalogTab({
   const toggleStaffActive = async (member: StaffMember) => {
     setTogglingId(member.id);
     try {
-      const { error } = await neon
-        .from('staff')
-        .update({ is_active: !member.is_active })
-        .eq('id', member.id);
-      if (error) throw new Error(error.message);
+      if (isDemoMode) {
+        mutateDemoState((prev) => ({
+          ...prev,
+          staff: prev.staff.map((st) =>
+            st.id === member.id ? { ...st, is_active: !st.is_active } : st
+          ),
+        }));
+      } else {
+        const { error } = await neon
+          .from('staff')
+          .update({ is_active: !member.is_active })
+          .eq('id', member.id);
+        if (error) throw new Error(error.message);
+      }
       await onRefresh();
     } catch (err) {
       setStaffError(extractErrorMessage(err, 'Error al actualizar el estado del especialista.'));

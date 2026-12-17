@@ -13,11 +13,17 @@ import {
 } from 'lucide-react';
 import { neon } from '../lib/neon';
 import { extractErrorMessage, getCurrentUser, signOutUser } from '../lib/auth';
+import {
+  disableDemoSession,
+  getDemoState,
+  isDemoSessionActive,
+} from '../lib/demoMode';
 import AppointmentsTab from '../components/dashboard/AppointmentsTab';
 import CatalogTab from '../components/dashboard/CatalogTab';
 import ScheduleTab from '../components/dashboard/ScheduleTab';
 import BrandTab from '../components/dashboard/BrandTab';
 import ShareQrTab from '../components/dashboard/ShareQrTab';
+import SubscriptionControl from '../components/dashboard/SubscriptionControl';
 import BusinessLogo from '../components/BusinessLogo';
 import type {
   Appointment,
@@ -52,6 +58,7 @@ export default function DashboardPage() {
 
   const [user, setUser] = useState<AuthUser | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
@@ -64,9 +71,22 @@ export default function DashboardPage() {
     try {
       const currentUser = await getCurrentUser();
       if (!currentUser) {
+        if (isDemoSessionActive()) {
+          const demo = getDemoState();
+          setIsDemoMode(true);
+          setUser(demo.user);
+          setBusiness(demo.business);
+          setAppointments(demo.appointments);
+          setServices(demo.services);
+          setStaff(demo.staff);
+          setAvailability(demo.availability);
+          return;
+        }
         navigate('/', { replace: true });
         return;
       }
+
+      setIsDemoMode(false);
       setUser(currentUser);
 
       const { data: bizList, error: bizErr } = await neon
@@ -113,7 +133,18 @@ export default function DashboardPage() {
       setStaff((staffRes.data as StaffMember[]) || []);
       setAvailability((availRes.data as Availability[]) || []);
     } catch (err) {
-      setError(extractErrorMessage(err, 'No se pudo cargar tu panel de administración.'));
+      if (isDemoSessionActive()) {
+        const demo = getDemoState();
+        setIsDemoMode(true);
+        setUser(demo.user);
+        setBusiness(demo.business);
+        setAppointments(demo.appointments);
+        setServices(demo.services);
+        setStaff(demo.staff);
+        setAvailability(demo.availability);
+      } else {
+        setError(extractErrorMessage(err, 'No se pudo cargar tu panel de administración.'));
+      }
     } finally {
       setLoading(false);
     }
@@ -124,8 +155,12 @@ export default function DashboardPage() {
   }, []);
 
   const handleSignOut = async () => {
+    const wasDemo = isDemoMode;
+    disableDemoSession();
     try {
-      await signOutUser();
+      if (!wasDemo) {
+        await signOutUser();
+      }
     } finally {
       navigate('/', { replace: true });
     }
@@ -275,10 +310,39 @@ export default function DashboardPage() {
 
       {/* Contenido Principal */}
       <main className="flex-1 lg:pl-64 pb-20 lg:pb-12">
-        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-8">
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6">
+          {isDemoMode && (
+            <div className="px-4 py-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="text-xs text-amber-200">
+                <span className="font-mono font-bold text-amber-300 mr-2">MODO PRUEBA LOCAL</span>
+                Estás administrando <strong className="text-white">{business.name}</strong> sin sesión
+                de Auth. Los cambios se guardan localmente en este navegador.
+              </div>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-[#161b26] border border-white/[0.1] text-xs font-semibold text-white hover:border-white/25 cursor-pointer shrink-0"
+              >
+                Salir de modo prueba
+              </button>
+            </div>
+          )}
+
+          <SubscriptionControl
+            business={business}
+            isDemoMode={isDemoMode}
+            onStatusUpdated={(nextStatus) =>
+              setBusiness((prev) =>
+                prev ? { ...prev, subscription_status: nextStatus } : prev
+              )
+            }
+            onRefresh={() => loadDashboardData(false)}
+          />
+
           {activeTab === 'citas' && (
             <AppointmentsTab
               business={business}
+              isDemoMode={isDemoMode}
               appointments={appointments}
               services={services}
               staff={staff}
@@ -289,6 +353,7 @@ export default function DashboardPage() {
           {activeTab === 'servicios' && (
             <CatalogTab
               business={business}
+              isDemoMode={isDemoMode}
               services={services}
               staff={staff}
               onRefresh={() => loadDashboardData(false)}
@@ -298,6 +363,7 @@ export default function DashboardPage() {
           {activeTab === 'horarios' && (
             <ScheduleTab
               business={business}
+              isDemoMode={isDemoMode}
               availability={availability}
               onRefresh={() => loadDashboardData(false)}
             />
@@ -306,6 +372,7 @@ export default function DashboardPage() {
           {activeTab === 'marca' && (
             <BrandTab
               business={business}
+              isDemoMode={isDemoMode}
               onRefresh={() => loadDashboardData(false)}
             />
           )}

@@ -16,8 +16,25 @@ export function extractErrorMessage(err: unknown, fallback = 'Ocurrió un error 
     ) {
       return (anyErr.error as Record<string, unknown>).message as string;
     }
+    if (typeof anyErr.code === 'string' && anyErr.code.trim()) {
+      return anyErr.code;
+    }
   }
   return fallback;
+}
+
+export function isPreviewOriginOrNetworkError(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('invalid origin') ||
+    lower.includes('origin') ||
+    lower.includes('cors') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('network') ||
+    lower.includes('fetch') ||
+    lower.includes('vite_neon') ||
+    lower.includes('403')
+  );
 }
 
 export function isNeonConfigured(): boolean {

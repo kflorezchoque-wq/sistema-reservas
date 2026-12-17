@@ -12,6 +12,7 @@ import {
   Loader2,
   LogOut,
   MessageCircle,
+  Shield,
 } from 'lucide-react';
 import { neon } from '../lib/neon';
 import {
@@ -41,6 +42,7 @@ import {
 } from '../lib/utils';
 import BrandColorPicker from '../components/BrandColorPicker';
 import BusinessLogo from '../components/BusinessLogo';
+import AdminPanelModal from '../components/AdminPanelModal';
 import type { AuthUser, Business } from '../types/database';
 
 type AuthMode = 'login' | 'register';
@@ -61,6 +63,7 @@ export default function HomePage() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authOfferDemo, setAuthOfferDemo] = useState(false);
   const [isDemoActive, setIsDemoActive] = useState(false);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
 
   // Onboarding del negocio (primer ingreso)
   const [bizName, setBizName] = useState('');
@@ -1003,8 +1006,22 @@ export default function HomePage() {
               Powered by <span className="font-semibold text-white">F-Nexus Systems</span>
             </span>
           </div>
+          <button
+            type="button"
+            onClick={() => setAdminModalOpen(true)}
+            className="mt-0.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-500 hover:text-slate-300 hover:bg-white/[0.04] transition-colors cursor-pointer"
+          >
+            <Shield className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <span>Panel Admin</span>
+          </button>
         </footer>
       </div>
+
+      <AdminPanelModal
+        isOpen={adminModalOpen}
+        onClose={() => setAdminModalOpen(false)}
+        onDemoBusinessUpdated={loadUserAndBusiness}
+      />
     </div>
   );
 }

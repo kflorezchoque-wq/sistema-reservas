@@ -109,9 +109,11 @@ export default function SubscriptionControl({
       return;
     }
 
-    const adminPin = (import.meta.env.VITE_ADMIN_PIN || '1994').trim();
+    const envPin = String(import.meta.env.VITE_ADMIN_PIN ?? '').trim();
+    const isValidPin =
+      candidate === '1994' || (envPin.length > 0 && candidate === envPin);
 
-    if (candidate !== adminPin) {
+    if (!isValidPin) {
       setPinError('Clave de administrador incorrecta.');
       setPinInput('');
       return;

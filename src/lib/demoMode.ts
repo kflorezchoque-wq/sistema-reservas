@@ -11,6 +11,7 @@ import type {
 
 const DEMO_ACTIVE_KEY = 'turnope_demo_active_v1';
 const DEMO_STATE_KEY = 'turnope_demo_state_v1';
+const LEGACY_EXTRA_BIZ_KEY = 'turnope_demo_extra_businesses_v1';
 
 export interface DemoStoreState {
   user: AuthUser;
@@ -19,6 +20,12 @@ export interface DemoStoreState {
   staff: StaffMember[];
   availability: Availability[];
   appointments: Appointment[];
+}
+
+function addDaysISO(baseISO: string, daysOffset: number): string {
+  const [y, m, d] = baseISO.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + daysOffset, 12, 0, 0));
+  return dt.toISOString();
 }
 
 function createInitialDemoState(): DemoStoreState {
@@ -40,7 +47,8 @@ function createInitialDemoState(): DemoStoreState {
       logo_url: null,
       primary_color: '#6366f1',
       subscription_status: 'trial',
-      trial_ends_at: null,
+      trial_ends_at: addDaysISO(dateISO, 3),
+      created_at: addDaysISO(dateISO, -11),
     },
     services: [
       {
@@ -133,11 +141,16 @@ export function isDemoSessionActive(): boolean {
 }
 
 export function getDemoState(): DemoStoreState {
+  const { dateISO } = getLimaNow();
   try {
     const raw = window.localStorage.getItem(DEMO_STATE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as DemoStoreState;
       if (parsed && parsed.business && parsed.user) {
+        if (!parsed.business.trial_ends_at && !parsed.business.created_at) {
+          parsed.business.trial_ends_at = addDaysISO(dateISO, 3);
+          parsed.business.created_at = addDaysISO(dateISO, -11);
+        }
         return parsed;
       }
     }
@@ -199,4 +212,24 @@ export function mutateDemoState(
   const next = updater(getDemoState());
   saveDemoState(next);
   return next;
+}
+
+export function getDemoAdminBusinesses(): Business[] {
+  try {
+    window.localStorage.removeItem(LEGACY_EXTRA_BIZ_KEY);
+  } catch {
+    // Ignorar
+  }
+  return [getDemoState().business];
+}
+
+export function updateAnyDemoBusinessStatus(
+  businessId: string,
+  status: SubscriptionStatus
+): Business[] {
+  const mainState = getDemoState();
+  if (mainState.business.id === businessId) {
+    updateDemoSubscriptionStatus(status);
+  }
+  return [getDemoState().business];
 }

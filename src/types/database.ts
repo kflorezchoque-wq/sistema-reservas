@@ -12,6 +12,7 @@ export interface Business {
   primary_color?: string | null;
   subscription_status?: SubscriptionStatus | null;
   trial_ends_at?: string | null;
+  created_at?: string | null;
 }
 
 export interface Service {

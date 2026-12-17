@@ -1,0 +1,302 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Calendar,
+  Clock,
+  ExternalLink,
+  Loader2,
+  LogOut,
+  QrCode,
+  RefreshCw,
+  Scissors,
+} from 'lucide-react';
+import { neon } from '../lib/neon';
+import { extractErrorMessage, getCurrentUser, signOutUser } from '../lib/auth';
+import AppointmentsTab from '../components/dashboard/AppointmentsTab';
+import CatalogTab from '../components/dashboard/CatalogTab';
+import ScheduleTab from '../components/dashboard/ScheduleTab';
+import ShareQrTab from '../components/dashboard/ShareQrTab';
+import type {
+  Appointment,
+  AuthUser,
+  Availability,
+  Business,
+  Service,
+  StaffMember,
+} from '../types/database';
+
+type DashboardTab = 'citas' | 'servicios' | 'horarios' | 'qr';
+
+const TABS: { id: DashboardTab; label: string; shortLabel: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'citas', label: 'Citas', shortLabel: 'Citas', icon: Calendar },
+  { id: 'servicios', label: 'Servicios y Personal', shortLabel: 'Servicios', icon: Scissors },
+  { id: 'horarios', label: 'Horarios', shortLabel: 'Horarios', icon: Clock },
+  { id: 'qr', label: 'Mi Enlace y QR', shortLabel: 'Enlace y QR', icon: QrCode },
+];
+
+export default function DashboardPage() {
+  const navigate = useNavigate();
+
+  const [activeTab, setActiveTab] = useState<DashboardTab>('citas');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [business, setBusiness] = useState<Business | null>(null);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [availability, setAvailability] = useState<Availability[]>([]);
+
+  const loadDashboardData = async (showSpinner = true) => {
+    if (showSpinner) setLoading(true);
+    setError(null);
+
+    try {
+      const currentUser = await getCurrentUser();
+      if (!currentUser) {
+        navigate('/', { replace: true });
+        return;
+      }
+      setUser(currentUser);
+
+      const { data: bizList, error: bizErr } = await neon
+        .from('businesses')
+        .select('*')
+        .eq('owner_id', currentUser.id)
+        .limit(1);
+
+      if (bizErr) throw new Error(bizErr.message);
+
+      if (!bizList || bizList.length === 0) {
+        navigate('/', { replace: true });
+        return;
+      }
+
+      const biz = bizList[0] as Business;
+      setBusiness(biz);
+
+      const [apptRes, servRes, staffRes, availRes] = await Promise.all([
+        neon
+          .from('appointments')
+          .select('*')
+          .eq('business_id', biz.id)
+          .order('appointment_date', { ascending: true })
+          .order('start_time', { ascending: true }),
+        neon
+          .from('services')
+          .select('*')
+          .eq('business_id', biz.id)
+          .order('name', { ascending: true }),
+        neon
+          .from('staff')
+          .select('*')
+          .eq('business_id', biz.id)
+          .order('name', { ascending: true }),
+        neon
+          .from('availability')
+          .select('*')
+          .eq('business_id', biz.id),
+      ]);
+
+      setAppointments((apptRes.data as Appointment[]) || []);
+      setServices((servRes.data as Service[]) || []);
+      setStaff((staffRes.data as StaffMember[]) || []);
+      setAvailability((availRes.data as Availability[]) || []);
+    } catch (err) {
+      setError(extractErrorMessage(err, 'No se pudo cargar tu panel de administración.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadDashboardData(true);
+  }, []);
+
+  const handleSignOut = async () => {
+    try {
+      await signOutUser();
+    } finally {
+      navigate('/', { replace: true });
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center px-4">
+        <Loader2 className="w-7 h-7 animate-spin text-emerald-700" />
+        <p className="text-sm text-zinc-600 mt-3">Cargando panel de tu negocio...</p>
+      </div>
+    );
+  }
+
+  if (error || !business) {
+    return (
+      <div className="min-h-screen bg-zinc-50 flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white border border-zinc-200 rounded-2xl p-6 text-center space-y-4">
+          <h1 className="text-xl font-bold text-zinc-900">No se pudo abrir el panel</h1>
+          <p className="text-sm text-zinc-600">{error || 'Negocio no encontrado.'}</p>
+          <div className="flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => loadDashboardData(true)}
+              className="min-h-[44px] px-4 py-2 bg-zinc-900 text-white text-sm font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Reintentar
+            </button>
+            <Link
+              to="/"
+              className="min-h-[44px] px-4 py-2 bg-zinc-100 text-zinc-800 text-sm font-semibold rounded-xl inline-flex items-center"
+            >
+              Inicio
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-zinc-50 flex flex-col lg:flex-row">
+      {/* Sidebar Desktop */}
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-zinc-200 no-print">
+        <div className="h-16 px-6 flex items-center justify-between border-b border-zinc-200">
+          <Link to="/" className="text-lg font-bold tracking-tight text-zinc-900 font-display">
+            TurnoPe
+          </Link>
+        </div>
+
+        <div className="px-4 py-5 border-b border-zinc-100">
+          <p className="text-xs font-medium text-zinc-500">Negocio activo</p>
+          <p className="text-sm font-bold text-zinc-900 truncate mt-0.5">{business.name}</p>
+          <Link
+            to={`/${business.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-flex items-center gap-1.5 text-xs font-mono text-emerald-700 hover:text-emerald-800"
+          >
+            /{business.slug}
+            <ExternalLink className="w-3 h-3" />
+          </Link>
+        </div>
+
+        <nav className="flex-1 p-3 space-y-1">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-3 transition-colors cursor-pointer whitespace-nowrap ${
+                  isActive
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-zinc-200 space-y-2">
+          <p className="text-xs text-zinc-500 truncate px-2">{user?.email}</p>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="w-full min-h-[42px] px-3.5 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            Cerrar sesión
+          </button>
+        </div>
+      </aside>
+
+      {/* Top Bar Móvil */}
+      <header className="lg:hidden bg-white border-b border-zinc-200 px-4 h-14 flex items-center justify-between gap-3 no-print">
+        <div className="min-w-0">
+          <h1 className="text-base font-bold text-zinc-900 truncate font-display">
+            {business.name}
+          </h1>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <Link
+            to={`/${business.slug}`}
+            className="min-h-[38px] px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 rounded-lg inline-flex items-center gap-1"
+          >
+            Ver página
+            <ExternalLink className="w-3.5 h-3.5" />
+          </Link>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            aria-label="Cerrar sesión"
+            className="min-h-[38px] min-w-[38px] flex items-center justify-center text-zinc-600 hover:bg-zinc-100 rounded-lg cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
+      </header>
+
+      {/* Contenido Principal */}
+      <main className="flex-1 lg:pl-64 pb-20 lg:pb-12">
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-8">
+          {activeTab === 'citas' && (
+            <AppointmentsTab
+              business={business}
+              appointments={appointments}
+              services={services}
+              staff={staff}
+              onRefresh={() => loadDashboardData(false)}
+            />
+          )}
+
+          {activeTab === 'servicios' && (
+            <CatalogTab
+              business={business}
+              services={services}
+              staff={staff}
+              onRefresh={() => loadDashboardData(false)}
+            />
+          )}
+
+          {activeTab === 'horarios' && (
+            <ScheduleTab
+              business={business}
+              availability={availability}
+              onRefresh={() => loadDashboardData(false)}
+            />
+          )}
+
+          {activeTab === 'qr' && <ShareQrTab business={business} />}
+        </div>
+      </main>
+
+      {/* Bottom Tab Bar Móvil (Thumb Zone) */}
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-zinc-200 grid grid-cols-4 h-15 no-print">
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                isActive ? 'text-emerald-700 font-semibold' : 'text-zinc-500'
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              <span className="truncate max-w-full px-1">{tab.shortLabel}</span>
+            </button>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

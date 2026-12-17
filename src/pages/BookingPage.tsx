@@ -1,0 +1,917 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  MessageCircle,
+  RefreshCw,
+  Scissors,
+  User,
+} from 'lucide-react';
+import { neon } from '../lib/neon';
+import { extractErrorMessage } from '../lib/auth';
+import {
+  computeAvailableSlots,
+  formatCurrencyPEN,
+  formatReadableDate,
+  getLimaNow,
+  getUpcomingDates,
+  normalizePeruWhatsapp,
+  normalizeTimeHHMM,
+  type TimeSlotOption,
+} from '../lib/utils';
+import type {
+  Availability,
+  Business,
+  PublicBusySlot,
+  Service,
+  StaffMember,
+} from '../types/database';
+
+interface ConfirmedBooking {
+  serviceName: string;
+  servicePrice: number;
+  serviceDuration: number;
+  staffName: string | null;
+  dateISO: string;
+  startTime: string;
+  endTime: string;
+  customerName: string;
+  customerPhone: string;
+  notes: string;
+}
+
+export default function BookingPage() {
+  const { slug } = useParams<{ slug: string }>();
+
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [business, setBusiness] = useState<Business | null>(null);
+  const [services, setServices] = useState<Service[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [availability, setAvailability] = useState<Availability[]>([]);
+  const [busySlots, setBusySlots] = useState<PublicBusySlot[]>([]);
+
+  const upcomingDates = useMemo(() => getUpcomingDates(14), []);
+
+  const [selectedServiceId, setSelectedServiceId] = useState<string>('');
+  const [selectedStaffId, setSelectedStaffId] = useState<string>('any');
+  const [selectedDate, setSelectedDate] = useState<string>(upcomingDates[0]?.dateISO || '');
+  const [selectedSlot, setSelectedSlot] = useState<TimeSlotOption | null>(null);
+
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState<ConfirmedBooking | null>(null);
+
+  const fetchBusinessData = async () => {
+    if (!slug) return;
+    setLoading(true);
+    setLoadError(null);
+
+    try {
+      const { data: bizList, error: bizErr } = await neon
+        .from('businesses')
+        .select('*')
+        .eq('slug', slug)
+        .limit(1);
+
+      if (bizErr) {
+        throw new Error(bizErr.message);
+      }
+
+      if (!bizList || bizList.length === 0) {
+        setBusiness(null);
+        setLoading(false);
+        return;
+      }
+
+      const biz = bizList[0] as Business;
+      setBusiness(biz);
+
+      if (biz.subscription_status === 'expired') {
+        setLoading(false);
+        return;
+      }
+
+      const { dateISO: todayISO } = getLimaNow();
+
+      const [servRes, staffRes, availRes, busyRes] = await Promise.all([
+        neon
+          .from('services')
+          .select('*')
+          .eq('business_id', biz.id)
+          .eq('is_active', true)
+          .order('price', { ascending: true }),
+        neon
+          .from('staff')
+          .select('*')
+          .eq('business_id', biz.id)
+          .eq('is_active', true)
+          .order('name', { ascending: true }),
+        neon
+          .from('availability')
+          .select('*')
+          .eq('business_id', biz.id),
+        neon
+          .from('public_busy_slots')
+          .select('*')
+          .eq('business_id', biz.id)
+          .gte('appointment_date', todayISO),
+      ]);
+
+      const loadedServices = (servRes.data as Service[]) || [];
+      const loadedStaff = (staffRes.data as StaffMember[]) || [];
+      const loadedAvailability = (availRes.data as Availability[]) || [];
+      const loadedBusy = (busyRes.data as PublicBusySlot[]) || [];
+
+      setServices(loadedServices);
+      setStaff(loadedStaff);
+      setAvailability(loadedAvailability);
+      setBusySlots(loadedBusy);
+
+      if (loadedServices.length > 0 && !selectedServiceId) {
+        setSelectedServiceId(loadedServices[0].id);
+      }
+
+      // Seleccionar el primer día abierto automáticamente
+      const firstOpenDay = upcomingDates.find((d) => {
+        const av = loadedAvailability.find((a) => a.day_of_week === d.dayOfWeek);
+        return av && !av.is_closed;
+      });
+      if (firstOpenDay) {
+        setSelectedDate(firstOpenDay.dateISO);
+      }
+    } catch (err) {
+      setLoadError(
+        extractErrorMessage(err, 'No se pudo cargar la agenda de este negocio.')
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchBusinessData();
+  }, [slug]);
+
+  const selectedService = useMemo(
+    () => services.find((s) => s.id === selectedServiceId) || null,
+    [services, selectedServiceId]
+  );
+
+  const selectedDateMeta = useMemo(
+    () => upcomingDates.find((d) => d.dateISO === selectedDate),
+    [upcomingDates, selectedDate]
+  );
+
+  const availabilityForSelectedDay = useMemo(() => {
+    if (!selectedDateMeta) return undefined;
+    return availability.find((a) => a.day_of_week === selectedDateMeta.dayOfWeek);
+  }, [availability, selectedDateMeta]);
+
+  const availableSlots = useMemo(() => {
+    if (!selectedService || !selectedDate) return [];
+    return computeAvailableSlots({
+      dateISO: selectedDate,
+      availabilityForDay: availabilityForSelectedDay,
+      durationMinutes: selectedService.duration_minutes,
+      busySlots,
+      activeStaff: staff,
+      selectedStaffId,
+    });
+  }, [
+    selectedService,
+    selectedDate,
+    availabilityForSelectedDay,
+    busySlots,
+    staff,
+    selectedStaffId,
+  ]);
+
+  // Limpiar horario seleccionado si deja de estar disponible al cambiar servicio/fecha/especialista
+  useEffect(() => {
+    if (!selectedSlot) return;
+    const stillValid = availableSlots.some(
+      (s) =>
+        s.startTime === selectedSlot.startTime &&
+        s.assignedStaffId === selectedSlot.assignedStaffId
+    );
+    if (!stillValid) {
+      setSelectedSlot(null);
+    }
+  }, [availableSlots, selectedSlot]);
+
+  const handleBookingSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!business || !selectedService || !selectedSlot) return;
+
+    setSubmitError(null);
+
+    const cleanName = customerName.trim();
+    const cleanPhoneRaw = customerPhone.trim();
+    const digitsOnly = cleanPhoneRaw.replace(/\D/g, '');
+
+    if (cleanName.length < 2) {
+      setSubmitError('Por favor ingresa tu nombre completo.');
+      return;
+    }
+
+    if (digitsOnly.length < 9) {
+      setSubmitError('Ingresa un número de WhatsApp válido (mínimo 9 dígitos).');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      // Re-consultar horarios ocupados del día para evitar cruces de último segundo
+      const { data: latestBusy } = await neon
+        .from('public_busy_slots')
+        .select('*')
+        .eq('business_id', business.id)
+        .eq('appointment_date', selectedDate);
+
+      const refreshedBusy = (latestBusy as PublicBusySlot[]) || [];
+      setBusySlots((prev) => [
+        ...prev.filter((b) => b.appointment_date !== selectedDate),
+        ...refreshedBusy,
+      ]);
+
+      const refreshedSlots = computeAvailableSlots({
+        dateISO: selectedDate,
+        availabilityForDay: availabilityForSelectedDay,
+        durationMinutes: selectedService.duration_minutes,
+        busySlots: refreshedBusy,
+        activeStaff: staff,
+        selectedStaffId,
+      });
+
+      const matchingSlot = refreshedSlots.find(
+        (s) => s.startTime === selectedSlot.startTime
+      );
+
+      if (!matchingSlot) {
+        setSelectedSlot(null);
+        setSubmitError(
+          'Ese horario acaba de ser reservado por otra persona. Por favor elige otro bloque libre.'
+        );
+        setSubmitting(false);
+        return;
+      }
+
+      const finalPhone = normalizePeruWhatsapp(cleanPhoneRaw) || digitsOnly;
+
+      const { error: insertErr } = await neon.from('appointments').insert({
+        business_id: business.id,
+        service_id: selectedService.id,
+        staff_id: matchingSlot.assignedStaffId,
+        customer_name: cleanName,
+        customer_phone: finalPhone,
+        appointment_date: selectedDate,
+        start_time: matchingSlot.startTime,
+        end_time: matchingSlot.endTime,
+        status: 'pending',
+        notes: notes.trim() || null,
+      });
+
+      if (insertErr) {
+        throw new Error(insertErr.message);
+      }
+
+      const assignedStaffMember = matchingSlot.assignedStaffId
+        ? staff.find((st) => st.id === matchingSlot.assignedStaffId)
+        : null;
+
+      setConfirmed({
+        serviceName: selectedService.name,
+        servicePrice: Number(selectedService.price),
+        serviceDuration: selectedService.duration_minutes,
+        staffName: assignedStaffMember?.name || null,
+        dateISO: selectedDate,
+        startTime: matchingSlot.startTime,
+        endTime: matchingSlot.endTime,
+        customerName: cleanName,
+        customerPhone: finalPhone,
+        notes: notes.trim(),
+      });
+    } catch (err) {
+      setSubmitError(
+        extractErrorMessage(err, 'No se pudo registrar tu cita. Intenta nuevamente.')
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const buildWhatsappUrl = (booking: ConfirmedBooking, biz: Business): string => {
+    const bizWa = normalizePeruWhatsapp(biz.whatsapp);
+    const lines = [
+      `Hola *${biz.name}*, acabo de reservar una cita online:`,
+      ``,
+      `• *Servicio:* ${booking.serviceName} (${formatCurrencyPEN(booking.servicePrice)})`,
+      booking.staffName ? `• *Especialista:* ${booking.staffName}` : null,
+      `• *Fecha:* ${formatReadableDate(booking.dateISO)} (${booking.dateISO})`,
+      `• *Hora:* ${normalizeTimeHHMM(booking.startTime)} - ${normalizeTimeHHMM(booking.endTime)}`,
+      `• *Cliente:* ${booking.customerName}`,
+      `• *WhatsApp:* ${booking.customerPhone}`,
+      booking.notes ? `• *Notas:* ${booking.notes}` : null,
+      ``,
+      `Por favor confírmame la disponibilidad. ¡Gracias!`,
+    ].filter((l) => l !== null);
+
+    return `https://wa.me/${bizWa}?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
+
+  const resetBooking = () => {
+    setConfirmed(null);
+    setSelectedSlot(null);
+    setNotes('');
+    fetchBusinessData();
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center px-4">
+        <Loader2 className="w-7 h-7 animate-spin text-emerald-700" />
+        <p className="text-sm text-zinc-600 mt-3">Cargando agenda del negocio...</p>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="min-h-screen bg-zinc-50 flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white border border-zinc-200 rounded-2xl p-6 text-center space-y-4">
+          <AlertCircle className="w-10 h-10 text-red-600 mx-auto" />
+          <h1 className="text-xl font-bold text-zinc-900">Error de conexión</h1>
+          <p className="text-sm text-zinc-600">{loadError}</p>
+          <button
+            type="button"
+            onClick={fetchBusinessData}
+            className="min-h-[44px] px-5 py-2.5 bg-zinc-900 text-white text-sm font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Reintentar
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!business) {
+    return (
+      <div className="min-h-screen bg-zinc-50 flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white border border-zinc-200 rounded-2xl p-7 text-center space-y-4">
+          <Scissors className="w-10 h-10 text-zinc-400 mx-auto" />
+          <h1 className="text-xl font-bold text-zinc-900">Negocio no encontrado</h1>
+          <p className="text-sm text-zinc-600">
+            No encontramos una agenda registrada bajo el enlace{' '}
+            <span className="font-mono text-zinc-900">/{slug}</span>.
+          </p>
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-zinc-900 text-white text-sm font-semibold rounded-xl"
+          >
+            Ir al inicio
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Estado expirado: aviso elegante
+  if (business.subscription_status === 'expired') {
+    return (
+      <div className="min-h-screen bg-zinc-50 flex flex-col">
+        <header className="bg-white border-b border-zinc-200">
+          <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+            <span className="font-bold text-zinc-900 font-display truncate">{business.name}</span>
+            <Link to="/" className="text-xs font-medium text-zinc-500 hover:text-zinc-900">
+              TurnoPe
+            </Link>
+          </div>
+        </header>
+
+        <main className="flex-1 flex items-center justify-center px-4 py-12">
+          <div className="max-w-md w-full bg-white border border-zinc-200 rounded-2xl p-7 sm:p-8 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
+              <Clock className="w-6 h-6" />
+            </div>
+            <h1 className="text-2xl font-bold text-zinc-900">Agenda temporalmente inactiva</h1>
+            <p className="text-sm text-zinc-600 leading-relaxed">
+              Las reservas online para <strong className="text-zinc-900">{business.name}</strong> se
+              encuentran pausadas en este momento. Puedes comunicarte directamente con el local si
+              necesitas atención.
+            </p>
+            {business.whatsapp && (
+              <a
+                href={`https://wa.me/${normalizePeruWhatsapp(business.whatsapp)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full min-h-[48px] px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <MessageCircle className="w-5 h-5" />
+                Escribir por WhatsApp
+              </a>
+            )}
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // Tarjeta de éxito tras confirmar
+  if (confirmed) {
+    const waUrl = buildWhatsappUrl(confirmed, business);
+    return (
+      <div className="min-h-screen bg-zinc-50 flex flex-col">
+        <header className="bg-white border-b border-zinc-200">
+          <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
+            <span className="font-bold text-zinc-900 font-display truncate">{business.name}</span>
+            <span className="text-xs text-zinc-500">Reserva registrada</span>
+          </div>
+        </header>
+
+        <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
+          <div className="max-w-lg w-full bg-white border border-zinc-200 rounded-2xl p-6 sm:p-8 space-y-6">
+            <div className="text-center space-y-2">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <h1 className="text-2xl font-bold text-zinc-900 pt-2">
+                ¡Tu cita quedó reservada!
+              </h1>
+              <p className="text-sm text-zinc-600">
+                Envía el resumen por WhatsApp al negocio para recibir tu confirmación final.
+              </p>
+            </div>
+
+            <div className="border-t border-b border-zinc-200 py-4 space-y-3 text-sm">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-zinc-500">Negocio</span>
+                <span className="font-semibold text-zinc-900 text-right">{business.name}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-zinc-500">Servicio</span>
+                <span className="font-semibold text-zinc-900 text-right">
+                  {confirmed.serviceName}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-zinc-500">Precio</span>
+                <span className="font-mono font-semibold text-zinc-900 tabular-nums">
+                  {formatCurrencyPEN(confirmed.servicePrice)}
+                </span>
+              </div>
+              {confirmed.staffName && (
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-zinc-500">Especialista</span>
+                  <span className="font-medium text-zinc-900 text-right">
+                    {confirmed.staffName}
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-zinc-500">Fecha</span>
+                <span className="font-medium text-zinc-900 capitalize">
+                  {formatReadableDate(confirmed.dateISO)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-zinc-500">Horario</span>
+                <span className="font-mono font-semibold text-zinc-900 tabular-nums">
+                  {confirmed.startTime} – {confirmed.endTime}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-zinc-500">Cliente</span>
+                <span className="font-medium text-zinc-900 text-right">
+                  {confirmed.customerName}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full min-h-[54px] px-5 py-3.5 bg-[#16A34A] hover:bg-[#15803D] text-white font-bold text-base rounded-xl flex items-center justify-center gap-2.5 shadow-sm transition-colors"
+              >
+                <MessageCircle className="w-5 h-5 shrink-0" />
+                Enviar confirmación por WhatsApp
+              </a>
+
+              <button
+                type="button"
+                onClick={resetBooking}
+                className="w-full min-h-[44px] px-4 py-2.5 text-sm font-medium text-zinc-700 hover:text-zinc-900 hover:bg-zinc-100 rounded-xl transition-colors cursor-pointer"
+              >
+                Hacer otra reserva
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-zinc-50 flex flex-col pb-24 lg:pb-12">
+      {/* Encabezado limpio del negocio */}
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-zinc-200">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            {business.logo_url ? (
+              <img
+                src={business.logo_url}
+                alt={business.name}
+                referrerPolicy="no-referrer"
+                className="w-8 h-8 rounded-lg object-cover border border-zinc-200 shrink-0"
+              />
+            ) : (
+              <div className="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center text-sm font-bold shrink-0">
+                {business.name.charAt(0).toUpperCase()}
+              </div>
+            )}
+            <h1 className="text-base sm:text-lg font-bold text-zinc-900 truncate font-display">
+              {business.name}
+            </h1>
+          </div>
+
+          <Link
+            to="/"
+            className="text-xs font-medium text-zinc-500 hover:text-zinc-900 whitespace-nowrap shrink-0"
+          >
+            TurnoPe
+          </Link>
+        </div>
+      </header>
+
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+        <form onSubmit={handleBookingSubmit}>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Columna principal de pasos */}
+            <div className="lg:col-span-7 space-y-8">
+              {/* Paso 1: Servicio */}
+              <section className="space-y-3">
+                <div className="flex items-baseline justify-between">
+                  <h2 className="text-lg font-bold text-zinc-900">1. Elige el servicio</h2>
+                  <span className="text-xs text-zinc-500">{services.length} disponibles</span>
+                </div>
+
+                {services.length === 0 ? (
+                  <div className="p-6 bg-white border border-zinc-200 rounded-2xl text-center text-sm text-zinc-600">
+                    Este negocio aún no tiene servicios activos publicados.
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {services.map((service) => {
+                      const isSelected = service.id === selectedServiceId;
+                      return (
+                        <button
+                          key={service.id}
+                          type="button"
+                          onClick={() => setSelectedServiceId(service.id)}
+                          className={`w-full text-left p-4 rounded-2xl border transition-colors cursor-pointer flex items-center justify-between gap-4 min-h-[64px] ${
+                            isSelected
+                              ? 'bg-emerald-50/70 border-emerald-700 ring-1 ring-emerald-700'
+                              : 'bg-white border-zinc-200 hover:border-zinc-300'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm sm:text-base font-semibold text-zinc-900 truncate">
+                              {service.name}
+                            </p>
+                            <p className="text-xs sm:text-sm text-zinc-500 mt-0.5 flex items-center gap-1.5">
+                              <Clock className="w-3.5 h-3.5 shrink-0" />
+                              <span className="tabular-nums">{service.duration_minutes} min</span>
+                            </p>
+                          </div>
+                          <span className="font-mono text-sm sm:text-base font-bold text-zinc-900 tabular-nums shrink-0">
+                            {formatCurrencyPEN(service.price)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              {/* Paso 2: Especialista (solo si existen activos) */}
+              {staff.length > 0 && (
+                <section className="space-y-3">
+                  <h2 className="text-lg font-bold text-zinc-900">2. Elige un especialista</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedStaffId('any')}
+                      className={`p-3.5 rounded-2xl border text-left transition-colors cursor-pointer flex items-center gap-3 min-h-[56px] ${
+                        selectedStaffId === 'any'
+                          ? 'bg-emerald-50/70 border-emerald-700 ring-1 ring-emerald-700'
+                          : 'bg-white border-zinc-200 hover:border-zinc-300'
+                      }`}
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-zinc-100 text-zinc-700 flex items-center justify-center shrink-0">
+                        <User className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-zinc-900 truncate">
+                          Cualquiera disponible
+                        </p>
+                        <p className="text-xs text-zinc-500 truncate">
+                          Te asignamos el primer turno libre
+                        </p>
+                      </div>
+                    </button>
+
+                    {staff.map((member) => {
+                      const isSelected = selectedStaffId === member.id;
+                      return (
+                        <button
+                          key={member.id}
+                          type="button"
+                          onClick={() => setSelectedStaffId(member.id)}
+                          className={`p-3.5 rounded-2xl border text-left transition-colors cursor-pointer flex items-center gap-3 min-h-[56px] ${
+                            isSelected
+                              ? 'bg-emerald-50/70 border-emerald-700 ring-1 ring-emerald-700'
+                              : 'bg-white border-zinc-200 hover:border-zinc-300'
+                          }`}
+                        >
+                          <div className="w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center text-xs font-bold shrink-0">
+                            {member.name.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-zinc-900 truncate">
+                              {member.name}
+                            </p>
+                            {member.specialty && (
+                              <p className="text-xs text-zinc-500 truncate">{member.specialty}</p>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {/* Paso 3: Fecha y hora */}
+              <section className="space-y-4">
+                <h2 className="text-lg font-bold text-zinc-900">
+                  {staff.length > 0 ? '3.' : '2.'} Fecha y hora disponible
+                </h2>
+
+                {/* Scroller horizontal de fechas */}
+                <div className="flex items-center gap-2 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
+                  {upcomingDates.map((d) => {
+                    const dayAv = availability.find((a) => a.day_of_week === d.dayOfWeek);
+                    const isClosed = !dayAv || dayAv.is_closed;
+                    const isSelected = d.dateISO === selectedDate;
+                    return (
+                      <button
+                        key={d.dateISO}
+                        type="button"
+                        onClick={() => setSelectedDate(d.dateISO)}
+                        className={`shrink-0 min-w-[68px] min-h-[72px] px-3 py-2.5 rounded-2xl border flex flex-col items-center justify-center transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-zinc-900 border-zinc-900 text-white'
+                            : isClosed
+                              ? 'bg-zinc-100 border-zinc-200 text-zinc-400'
+                              : 'bg-white border-zinc-200 text-zinc-900 hover:border-zinc-400'
+                        }`}
+                      >
+                        <span className="text-[11px] font-medium uppercase">
+                          {d.isToday ? 'Hoy' : d.dayShort}
+                        </span>
+                        <span className="text-lg font-bold tabular-nums leading-tight mt-0.5">
+                          {d.dayNum}
+                        </span>
+                        <span className="text-[11px] opacity-80">{d.monthShort}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Bloques de 30 minutos */}
+                <div className="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5">
+                  {!selectedService ? (
+                    <p className="text-sm text-zinc-500 text-center py-4">
+                      Selecciona primero un servicio para ver los horarios.
+                    </p>
+                  ) : !availabilityForSelectedDay || availabilityForSelectedDay.is_closed ? (
+                    <div className="text-center py-6 space-y-1">
+                      <Calendar className="w-6 h-6 text-zinc-400 mx-auto" />
+                      <p className="text-sm font-medium text-zinc-800">
+                        Cerrado este día
+                      </p>
+                      <p className="text-xs text-zinc-500">
+                        Elige otra fecha disponible en la parte superior.
+                      </p>
+                    </div>
+                  ) : availableSlots.length === 0 ? (
+                    <div className="text-center py-6 space-y-1">
+                      <Clock className="w-6 h-6 text-zinc-400 mx-auto" />
+                      <p className="text-sm font-medium text-zinc-800">
+                        Sin horarios libres para esta fecha
+                      </p>
+                      <p className="text-xs text-zinc-500">
+                        Prueba otro día o cambia de especialista.
+                      </p>
+                    </div>
+                  ) : (
+                    <div>
+                      <p className="text-xs font-medium text-zinc-500 mb-3">
+                        Horarios disponibles ({availableSlots.length}) · Bloques de 30 min
+                      </p>
+                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                        {availableSlots.map((slot) => {
+                          const isSelected = selectedSlot?.startTime === slot.startTime;
+                          return (
+                            <button
+                              key={slot.startTime}
+                              type="button"
+                              onClick={() => setSelectedSlot(slot)}
+                              className={`min-h-[44px] px-3 py-2 rounded-xl border font-mono text-sm font-semibold tabular-nums transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'bg-emerald-700 border-emerald-700 text-white'
+                                  : 'bg-zinc-50 border-zinc-200 text-zinc-900 hover:border-emerald-600 hover:bg-emerald-50/40'
+                              }`}
+                            >
+                              {slot.startTime}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              {/* Paso 4: Datos del cliente */}
+              <section className="space-y-4">
+                <h2 className="text-lg font-bold text-zinc-900">
+                  {staff.length > 0 ? '4.' : '3.'} Tus datos
+                </h2>
+
+                <div className="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5 space-y-4">
+                  {submitError && (
+                    <div className="p-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl">
+                      {submitError}
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-800 mb-1.5">
+                      Nombre completo
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder="Ej: Luis Quispe"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-zinc-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-800 mb-1.5">
+                      Tu número de WhatsApp
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="999888777"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 text-sm font-mono bg-white border border-zinc-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
+                    />
+                    <p className="text-xs text-zinc-500 mt-1">
+                      Para enviarte recordatorios de tu cita.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-zinc-800 mb-1.5">
+                      Nota adicional (opcional)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Ej: Preferencia de estilo, alergia o indicación..."
+                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-zinc-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 resize-none"
+                    />
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            {/* Columna derecha en desktop: Resumen sticky */}
+            <aside className="lg:col-span-5 lg:sticky lg:top-20">
+              <div className="bg-white border border-zinc-200 rounded-2xl p-5 sm:p-6 space-y-5">
+                <div>
+                  <p className="text-xs font-medium text-zinc-500">Resumen de tu reserva</p>
+                  <h3 className="text-lg font-bold text-zinc-900 mt-0.5">{business.name}</h3>
+                </div>
+
+                <div className="space-y-3 pt-3 border-t border-zinc-100 text-sm">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-zinc-500">Servicio</span>
+                    <span className="font-semibold text-zinc-900 text-right">
+                      {selectedService ? selectedService.name : 'Por elegir'}
+                    </span>
+                  </div>
+
+                  {staff.length > 0 && (
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-zinc-500">Especialista</span>
+                      <span className="font-medium text-zinc-900 text-right">
+                        {selectedStaffId === 'any'
+                          ? 'Cualquiera disponible'
+                          : staff.find((s) => s.id === selectedStaffId)?.name || 'Por elegir'}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-zinc-500">Fecha</span>
+                    <span className="font-medium text-zinc-900 capitalize">
+                      {formatReadableDate(selectedDate)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-zinc-500">Hora</span>
+                    <span className="font-mono font-semibold text-zinc-900 tabular-nums">
+                      {selectedSlot
+                        ? `${selectedSlot.startTime} – ${selectedSlot.endTime}`
+                        : 'Elige una hora'}
+                    </span>
+                  </div>
+
+                  <div className="pt-3 border-t border-zinc-200 flex items-center justify-between">
+                    <span className="font-semibold text-zinc-900">Total estimado</span>
+                    <span className="font-mono text-xl font-bold text-zinc-900 tabular-nums">
+                      {selectedService ? formatCurrencyPEN(selectedService.price) : 'S/ 0.00'}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting || !selectedService || !selectedSlot}
+                  className="hidden lg:flex w-full min-h-[50px] px-5 py-3 bg-emerald-700 hover:bg-emerald-800 disabled:bg-zinc-200 disabled:text-zinc-500 text-white font-semibold text-sm rounded-xl items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Confirmando cita...
+                    </>
+                  ) : (
+                    'Confirmar reserva'
+                  )}
+                </button>
+              </div>
+            </aside>
+          </div>
+
+          {/* Barra fija inferior en celular (Thumb Zone) */}
+          <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 p-3.5 bg-white/95 backdrop-blur-md border-t border-zinc-200">
+            <div className="max-w-lg mx-auto flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-zinc-500 truncate">
+                  {selectedSlot ? `${selectedSlot.startTime} · ${formatReadableDate(selectedDate)}` : 'Elige fecha y hora'}
+                </p>
+                <p className="font-mono text-base font-bold text-zinc-900 tabular-nums">
+                  {selectedService ? formatCurrencyPEN(selectedService.price) : 'S/ 0.00'}
+                </p>
+              </div>
+              <button
+                type="submit"
+                disabled={submitting || !selectedService || !selectedSlot}
+                className="min-h-[48px] px-5 py-3 bg-emerald-700 hover:bg-emerald-800 disabled:bg-zinc-200 disabled:text-zinc-500 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Reservando...
+                  </>
+                ) : (
+                  'Confirmar cita'
+                )}
+              </button>
+            </div>
+          </div>
+        </form>
+      </main>
+    </div>
+  );
+}

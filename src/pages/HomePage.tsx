@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  Headphones,
   Link2,
   Loader2,
   LogOut,
@@ -922,9 +923,16 @@ export default function HomePage() {
         </div>
 
         {/* FOOTER */}
-        <footer className="border-t border-white/[0.08] py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[0.72rem] text-[#8b9bb4] shrink-0">
-          <span className="font-bold text-white">TurnoPe</span>
-          <span>Reservas y citas online para negocios en Perú</span>
+        <footer className="border-t border-white/[0.08] py-5 flex flex-col items-center justify-center gap-2.5 text-center shrink-0">
+          <p className="text-xs text-[#8b9bb4]">
+            <span className="font-bold text-white">TurnoPe</span> · Reservas y citas online para negocios en Perú
+          </p>
+          <div className="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-indigo-950/50 border border-indigo-500/30 shadow-[0_4px_16px_rgba(99,102,241,0.12)]">
+            <Headphones className="w-4 h-4 text-indigo-400 shrink-0" aria-hidden="true" />
+            <span className="text-sm font-medium text-slate-200">
+              Powered by <span className="font-semibold text-white">F-Nexus Systems</span>
+            </span>
+          </div>
         </footer>
       </div>
     </div>

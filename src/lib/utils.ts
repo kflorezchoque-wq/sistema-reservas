@@ -31,27 +31,27 @@ export const STATUS_META: Record<
 > = {
   pending: {
     label: 'Pendiente',
-    textClass: 'text-amber-700',
-    bgClass: 'bg-amber-50 border-amber-200',
+    textClass: 'text-amber-800',
+    bgClass: 'bg-amber-50 border-amber-200 text-amber-800',
     dotClass: 'bg-amber-500',
   },
   confirmed: {
     label: 'Confirmada',
-    textClass: 'text-emerald-700',
-    bgClass: 'bg-emerald-50 border-emerald-200',
-    dotClass: 'bg-emerald-600',
+    textClass: 'text-emerald-800',
+    bgClass: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+    dotClass: 'bg-emerald-500',
   },
   completed: {
     label: 'Completada',
-    textClass: 'text-zinc-700',
-    bgClass: 'bg-zinc-100 border-zinc-200',
-    dotClass: 'bg-zinc-500',
+    textClass: 'text-indigo-800',
+    bgClass: 'bg-indigo-50 border-indigo-200 text-indigo-800',
+    dotClass: 'bg-indigo-600',
   },
   cancelled: {
     label: 'Cancelada',
-    textClass: 'text-red-700',
-    bgClass: 'bg-red-50 border-red-200',
-    dotClass: 'bg-red-500',
+    textClass: 'text-rose-800',
+    bgClass: 'bg-rose-50 border-rose-200 text-rose-800',
+    dotClass: 'bg-rose-500',
   },
 };
 

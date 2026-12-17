@@ -2,19 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  CalendarCheck,
+  Calendar,
   Check,
   ExternalLink,
   Eye,
   EyeOff,
+  Link2,
   Loader2,
   LogOut,
   MessageCircle,
-  QrCode,
-  Scissors,
-  Sparkles,
-  Stethoscope,
-  Store,
 } from 'lucide-react';
 import { neon } from '../lib/neon';
 import {
@@ -288,596 +284,580 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      {/* Top Bar Contract: 3 zonas exactas */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-indigo-100">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-          <Link
-            to="/"
-            className="text-xl font-extrabold tracking-tight text-indigo-600 whitespace-nowrap shrink-0 font-display"
-          >
-            TurnoPe
+    <div className="min-h-screen bg-[#090a0f] text-[#f0f4fc] flex flex-col justify-between overflow-x-hidden">
+      <div className="max-w-[1520px] mx-auto px-4 sm:px-8 w-full flex-1 flex flex-col justify-between">
+        {/* HEADER */}
+        <header className="border-b border-white/[0.08] py-4 flex items-center justify-between gap-6 shrink-0">
+          <Link to="/" className="flex items-center gap-3 shrink-0">
+            <span className="text-[1.4rem] font-extrabold tracking-[-0.03em] text-white whitespace-nowrap font-display">
+              Turno<span className="text-[#6366f1]">Pe</span>
+            </span>
+            <span className="hidden sm:inline-block font-mono text-[0.65rem] px-2 py-0.5 bg-[#6366f1]/15 border border-[#6366f1] rounded text-[#c7d2fe] whitespace-nowrap">
+              PERÚ 24/7
+            </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <nav className="hidden md:flex items-center gap-8">
             <a
               href="#como-funciona"
-              className="hover:text-indigo-600 transition-colors whitespace-nowrap shrink-0"
+              className="text-[#8b9bb4] hover:text-white text-[0.85rem] font-medium transition-colors whitespace-nowrap shrink-0"
             >
               Cómo funciona
             </a>
             <a
               href="#rubros"
-              className="hover:text-indigo-600 transition-colors whitespace-nowrap shrink-0"
+              className="text-[#8b9bb4] hover:text-white text-[0.85rem] font-medium transition-colors whitespace-nowrap shrink-0"
             >
               Rubros
             </a>
             <a
               href="#beneficios"
-              className="hover:text-indigo-600 transition-colors whitespace-nowrap shrink-0"
+              className="text-[#8b9bb4] hover:text-white text-[0.85rem] font-medium transition-colors whitespace-nowrap shrink-0"
             >
               Beneficios
             </a>
             <a
               href="#acceso-negocios"
-              className="hover:text-indigo-600 transition-colors whitespace-nowrap shrink-0"
+              className="text-[#8b9bb4] hover:text-white text-[0.85rem] font-medium transition-colors whitespace-nowrap shrink-0"
             >
               Acceso
             </a>
           </nav>
 
-          <div className="flex items-center shrink-0">
+          <div className="shrink-0">
             {user && business ? (
               <Link
                 to="/dashboard"
-                className="px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors whitespace-nowrap shrink-0"
+                className="bg-[#161b26] hover:bg-white/[0.06] text-white border border-white/[0.08] hover:border-white/20 px-4 sm:px-5 py-2.5 rounded-lg text-[0.85rem] font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
               >
-                Ir a mi panel
+                <span>Ir a mi panel</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             ) : (
               <button
                 type="button"
                 onClick={() => scrollToAuth('register')}
-                className="px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="bg-[#161b26] hover:bg-white/[0.06] text-white border border-white/[0.08] hover:border-white/20 px-4 sm:px-5 py-2.5 rounded-lg text-[0.85rem] font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
               >
-                Crear mi agenda
+                <span>Crear mi agenda</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="flex-1">
-        {/* Hero + Auth / Onboarding Split con degradado sutil */}
-        <section className="bg-gradient-to-br from-indigo-50 via-white to-emerald-50 border-b border-indigo-100/70">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-12 sm:pt-14 sm:pb-16">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-              {/* Columna izquierda: Propuesta de valor */}
-              <div className="lg:col-span-7 flex flex-col justify-between py-2">
+        {/* HERO SPLIT */}
+        <main className="py-6 sm:py-8 flex-1 flex flex-col justify-center">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-10 items-center">
+            {/* Hero Copy */}
+            <div>
+              <div className="inline-flex items-center gap-2 font-mono text-[0.7rem] tracking-[0.04em] px-3.5 py-1.5 rounded-full bg-[#6366f1]/[0.12] border border-[#6366f1]/35 text-[#a5b4fc] mb-4">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#25d366]" />
+                <span>AGENDA ONLINE EN PERÚ · PRECIOS EN S/ · CONFIRMACIÓN POR WHATSAPP</span>
+              </div>
+
+              <h1 className="text-[clamp(2.1rem,3.1vw,3.2rem)] font-extrabold leading-[1.08] tracking-[-0.035em] text-white mb-4 [text-wrap:balance]">
+                Tus clientes reservan en 30 segundos. Tú recibes la cita por{' '}
+                <span className="bg-gradient-to-r from-[#25d366] to-[#4ade80] bg-clip-text text-transparent">
+                  WhatsApp
+                </span>
+                .
+              </h1>
+
+              <p className="text-[0.95rem] leading-[1.55] text-[#8b9bb4] mb-6 max-w-[600px]">
+                Diseñado para barberías, clínicas dentales, salones de belleza y centros de
+                estética. Comparte tu enlace propio o código QR y olvídate de responder mensajes
+                preguntando por horarios libres.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-white/[0.08]">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100/80 text-indigo-700 border border-indigo-200/80 mb-4">
-                    Agenda online en Perú · Precios en S/ · Confirmación por WhatsApp
-                  </span>
-
-                  <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.1] max-w-2xl [text-wrap:balance]">
-                    Tus clientes reservan en 30 segundos. Tú recibes la cita por{' '}
-                    <span className="text-indigo-600">WhatsApp</span>.
-                  </h1>
-
-                  <p className="mt-5 text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                    Diseñado para barberías, clínicas dentales, salones de belleza y centros de
-                    estética. Comparte tu enlace propio o código QR y olvídate de responder mensajes
-                    preguntando por horarios libres.
+                  <h4 className="text-[0.82rem] font-bold text-[#a5b4fc] mb-1 flex items-center gap-1.5">
+                    <Link2 className="w-3.5 h-3.5 shrink-0" />
+                    Enlace y QR propios
+                  </h4>
+                  <p className="text-[0.75rem] text-[#8b9bb4] leading-[1.4]">
+                    Tu dirección web lista para Instagram, TikTok y mostrador.
                   </p>
                 </div>
 
-                {/* Puntos clave */}
-                <div className="mt-8 pt-6 border-t border-indigo-100 grid grid-cols-1 sm:grid-cols-3 gap-5">
-                  <div>
-                    <p className="text-sm font-bold text-indigo-700">Enlace y QR propios</p>
-                    <p className="text-sm text-slate-600 mt-1">
-                      Tu dirección web lista para Instagram, TikTok y mostrador.
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-emerald-700">Bloques sin cruces</p>
-                    <p className="text-sm text-slate-600 mt-1">
-                      Calcula horarios libres cada 30 min según especialista y turno.
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-[#16A34A]">Directo a tu WhatsApp</p>
-                    <p className="text-sm text-slate-600 mt-1">
-                      El cliente envía el resumen completo de su cita con un toque.
-                    </p>
-                  </div>
+                <div>
+                  <h4 className="text-[0.82rem] font-bold text-[#6ee7b7] mb-1 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 shrink-0" />
+                    Bloques sin cruces
+                  </h4>
+                  <p className="text-[0.75rem] text-[#8b9bb4] leading-[1.4]">
+                    Calcula horarios libres cada 30 min según especialista y turno.
+                  </p>
+                </div>
+
+                <div>
+                  <h4 className="text-[0.82rem] font-bold text-[#86efac] mb-1 flex items-center gap-1.5">
+                    <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                    Directo a tu WhatsApp
+                  </h4>
+                  <p className="text-[0.75rem] text-[#8b9bb4] leading-[1.4]">
+                    El cliente envía el resumen completo de su cita con un toque.
+                  </p>
                 </div>
               </div>
+            </div>
 
-              {/* Columna derecha: Auth o Onboarding o Acceso directo */}
-              <div id="acceso-negocios" className="lg:col-span-5 flex flex-col">
-                <div className="flex-1 bg-white border border-slate-200/80 shadow-md rounded-2xl p-6 sm:p-7 flex flex-col justify-center">
-                  {checkingSession ? (
-                    <div className="py-12 flex flex-col items-center justify-center text-slate-500 gap-3">
-                      <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
-                      <p className="text-sm">Verificando sesión...</p>
+            {/* AUTH / ONBOARDING CARD */}
+            <div id="acceso-negocios">
+              <div className="bg-[#11141e] border border-white/[0.08] rounded-2xl p-6 sm:p-7 shadow-[0_16px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.05)]">
+                {checkingSession ? (
+                  <div className="py-12 flex flex-col items-center justify-center text-[#8b9bb4] gap-3">
+                    <Loader2 className="w-6 h-6 animate-spin text-[#6366f1]" />
+                    <p className="text-sm">Verificando sesión...</p>
+                  </div>
+                ) : user && business ? (
+                  /* Usuario autenticado con negocio configurado */
+                  <div className="space-y-5">
+                    <div>
+                      <span className="inline-block font-mono text-[0.65rem] font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                        SESIÓN ACTIVA
+                      </span>
+                      <h2 className="text-2xl font-bold text-white mt-2">{business.name}</h2>
+                      <p className="text-sm text-[#8b9bb4] mt-1">
+                        Tu página pública:{' '}
+                        <span className="font-mono text-[#a5b4fc]">/{business.slug}</span>
+                      </p>
                     </div>
-                  ) : user && business ? (
-                    /* Usuario autenticado con negocio configurado */
-                    <div className="space-y-5">
+
+                    <div className="space-y-3 pt-1">
+                      <Link
+                        to="/dashboard"
+                        className="w-full min-h-[46px] px-4 py-3 bg-[#6366f1] hover:bg-[#4f46e5] text-white font-bold text-sm rounded-lg shadow-[0_4px_16px_rgba(99,102,241,0.25)] flex items-center justify-center gap-2 transition-colors"
+                      >
+                        Abrir panel de administración
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+
+                      <Link
+                        to={`/${business.slug}`}
+                        className="w-full min-h-[44px] px-4 py-2.5 bg-[#161b26] hover:bg-white/[0.06] text-[#f0f4fc] border border-white/[0.08] font-semibold text-sm rounded-lg flex items-center justify-center gap-2 transition-colors"
+                      >
+                        Ver mi página de reservas
+                        <ExternalLink className="w-4 h-4" />
+                      </Link>
+                    </div>
+
+                    <div className="pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs text-[#8b9bb4]">
+                      <span className="truncate">{user.email}</span>
+                      <button
+                        type="button"
+                        onClick={handleSignOut}
+                        className="inline-flex items-center gap-1.5 text-white hover:text-[#a5b4fc] font-medium cursor-pointer shrink-0"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        Cerrar sesión
+                      </button>
+                    </div>
+                  </div>
+                ) : user && !business ? (
+                  /* Primer ingreso: formulario rápido de onboarding */
+                  <form onSubmit={handleCreateBusiness} className="space-y-3.5">
+                    <div className="flex items-start justify-between gap-3">
                       <div>
-                        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          Sesión activa
+                        <span className="inline-block font-mono text-[0.65rem] font-bold px-2 py-0.5 rounded bg-[#6366f1]/15 border border-[#6366f1]/40 text-[#a5b4fc]">
+                          PASO FINAL
                         </span>
-                        <h2 className="text-2xl font-bold text-slate-900 mt-2">{business.name}</h2>
-                        <p className="text-sm text-slate-600 mt-1">
-                          Tu página pública:{' '}
-                          <span className="font-mono font-medium text-indigo-600">
-                            /{business.slug}
-                          </span>
+                        <h2 className="text-xl font-bold text-white mt-1.5">
+                          Configura tu negocio
+                        </h2>
+                        <p className="text-xs text-[#8b9bb4] mt-1">
+                          Crearemos tus horarios (Lun–Sáb 09:00–20:00) y 2 servicios de ejemplo.
                         </p>
                       </div>
-
-                      <div className="space-y-3 pt-2">
-                        <Link
-                          to="/dashboard"
-                          className="w-full min-h-[48px] px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 transition-colors"
-                        >
-                          Abrir panel de administración
-                          <ArrowRight className="w-4 h-4" />
-                        </Link>
-
-                        <Link
-                          to={`/${business.slug}`}
-                          className="w-full min-h-[44px] px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition-colors"
-                        >
-                          Ver mi página de reservas
-                          <ExternalLink className="w-4 h-4" />
-                        </Link>
-                      </div>
-
-                      <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                        <span className="truncate">{user.email}</span>
-                        <button
-                          type="button"
-                          onClick={handleSignOut}
-                          className="inline-flex items-center gap-1.5 text-slate-700 hover:text-indigo-600 font-medium cursor-pointer shrink-0"
-                        >
-                          <LogOut className="w-3.5 h-3.5" />
-                          Cerrar sesión
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={handleSignOut}
+                        title="Cerrar sesión"
+                        className="p-2 text-[#8b9bb4] hover:text-white rounded-lg cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4" />
+                      </button>
                     </div>
-                  ) : user && !business ? (
-                    /* Primer ingreso: formulario rápido de onboarding del negocio */
-                    <form onSubmit={handleCreateBusiness} className="space-y-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                            Paso final
-                          </span>
-                          <h2 className="text-xl font-bold text-slate-900 mt-1.5">
-                            Configura tu negocio
-                          </h2>
-                          <p className="text-sm text-slate-600 mt-1">
-                            Crearemos tus horarios de lunes a sábado (09:00 a 20:00) y 2 servicios de
-                            ejemplo automáticamente.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleSignOut}
-                          title="Cerrar sesión"
-                          className="p-2 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
-                        >
-                          <LogOut className="w-4 h-4" />
-                        </button>
-                      </div>
 
-                      {onboardingError && (
-                        <div className="p-3 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl">
-                          {onboardingError}
+                    {onboardingError && (
+                      <div className="p-3 text-xs text-rose-300 bg-rose-500/15 border border-rose-500/30 rounded-lg">
+                        {onboardingError}
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="block text-[0.75rem] font-semibold text-[#8b9bb4] mb-1.5">
+                        Nombre de tu negocio
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={bizName}
+                        onChange={(e) => handleBizNameChange(e.target.value)}
+                        placeholder="Ej: Barbería Carlos"
+                        className="w-full min-h-[42px] bg-[#090b10] border border-white/[0.08] text-white px-3.5 py-2 rounded-lg text-[0.82rem] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/25"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[0.75rem] font-semibold text-[#8b9bb4] mb-1.5">
+                        Enlace único (slug)
+                      </label>
+                      <div className="flex items-center bg-[#090b10] border border-white/[0.08] rounded-lg overflow-hidden focus-within:border-[#6366f1] focus-within:ring-2 focus-within:ring-[#6366f1]/25">
+                        <span className="px-3 py-2 text-xs font-mono text-[#8b9bb4] bg-white/[0.03] border-r border-white/[0.08] shrink-0">
+                          /
+                        </span>
+                        <input
+                          type="text"
+                          required
+                          value={bizSlug}
+                          onChange={(e) => handleBizSlugChange(e.target.value)}
+                          placeholder="barberia-carlos"
+                          className="w-full min-h-[42px] bg-transparent px-3 py-2 text-[0.82rem] font-mono text-white outline-none"
+                        />
+                      </div>
+                      <p className="text-[0.7rem] text-[#8b9bb4] mt-1">
+                        Solo minúsculas, números y guiones.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-[0.75rem] font-semibold text-[#8b9bb4] mb-1.5">
+                        WhatsApp del negocio (Perú)
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        value={bizWhatsapp}
+                        onChange={(e) => setBizWhatsapp(e.target.value)}
+                        placeholder="51999888777"
+                        className="w-full min-h-[42px] bg-[#090b10] border border-white/[0.08] text-white font-mono px-3.5 py-2 rounded-lg text-[0.82rem] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/25"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={onboardingLoading}
+                      className="w-full min-h-[46px] bg-[#6366f1] hover:bg-[#4f46e5] disabled:opacity-60 text-white py-3 rounded-lg font-bold text-[0.85rem] shadow-[0_4px_16px_rgba(99,102,241,0.25)] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    >
+                      {onboardingLoading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Creando tu agenda...
+                        </>
+                      ) : (
+                        <>
+                          Guardar y entrar al panel
+                          <ArrowRight className="w-4 h-4" />
+                        </>
+                      )}
+                    </button>
+                  </form>
+                ) : (
+                  /* Login / Registro para negocios */
+                  <div>
+                    <div className="grid grid-cols-2 bg-black/30 p-[3px] rounded-[10px] border border-white/[0.08] mb-5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode('register');
+                          setAuthError(null);
+                        }}
+                        className={`min-h-[38px] py-2 text-[0.8rem] font-semibold rounded-[8px] transition-all cursor-pointer whitespace-nowrap ${
+                          authMode === 'register'
+                            ? 'bg-[#161b26] text-white border border-white/10 shadow-[0_2px_8px_rgba(0,0,0,0.3)]'
+                            : 'text-[#8b9bb4] hover:text-white'
+                        }`}
+                      >
+                        Registrar negocio
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode('login');
+                          setAuthError(null);
+                        }}
+                        className={`min-h-[38px] py-2 text-[0.8rem] font-semibold rounded-[8px] transition-all cursor-pointer whitespace-nowrap ${
+                          authMode === 'login'
+                            ? 'bg-[#161b26] text-white border border-white/10 shadow-[0_2px_8px_rgba(0,0,0,0.3)]'
+                            : 'text-[#8b9bb4] hover:text-white'
+                        }`}
+                      >
+                        Iniciar sesión
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+                      {authError && (
+                        <div className="p-3 text-xs text-rose-300 bg-rose-500/15 border border-rose-500/30 rounded-lg">
+                          {authError}
+                        </div>
+                      )}
+
+                      {authMode === 'register' && (
+                        <div>
+                          <label className="block text-[0.75rem] font-semibold text-[#8b9bb4] mb-1.5 tracking-[0.02em]">
+                            Tu nombre completo
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder="Ej: Carlos Mendoza"
+                            className="w-full min-h-[42px] bg-[#090b10] border border-white/[0.08] text-white px-3.5 py-2.5 rounded-lg text-[0.82rem] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/25 transition-colors"
+                          />
                         </div>
                       )}
 
                       <div>
-                        <label className="block text-sm font-medium text-slate-800 mb-1.5">
-                          Nombre de tu negocio
+                        <label className="block text-[0.75rem] font-semibold text-[#8b9bb4] mb-1.5 tracking-[0.02em]">
+                          Correo electrónico
                         </label>
                         <input
-                          type="text"
+                          type="email"
                           required
-                          value={bizName}
-                          onChange={(e) => handleBizNameChange(e.target.value)}
-                          placeholder="Ej: Barbería Carlos"
-                          className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="carlos@tunegocio.pe"
+                          className="w-full min-h-[42px] bg-[#090b10] border border-white/[0.08] text-white px-3.5 py-2.5 rounded-lg text-[0.82rem] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/25 transition-colors"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-slate-800 mb-1.5">
-                          Enlace único (slug)
+                        <label className="block text-[0.75rem] font-semibold text-[#8b9bb4] mb-1.5 tracking-[0.02em]">
+                          Contraseña
                         </label>
-                        <div className="flex items-center border border-slate-300 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-indigo-600 focus-within:border-indigo-600 bg-white">
-                          <span className="px-3 py-2.5 text-xs font-mono text-slate-500 bg-slate-50 border-r border-slate-200 shrink-0">
-                            /
-                          </span>
+                        <div className="relative">
                           <input
-                            type="text"
+                            type={showPassword ? 'text' : 'password'}
                             required
-                            value={bizSlug}
-                            onChange={(e) => handleBizSlugChange(e.target.value)}
-                            placeholder="barberia-carlos"
-                            className="w-full min-h-[44px] px-3 py-2.5 text-sm font-mono text-slate-900 focus:outline-none"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="Mínimo 6 caracteres"
+                            className="w-full min-h-[42px] bg-[#090b10] border border-white/[0.08] text-white pl-3.5 pr-10 py-2.5 rounded-lg text-[0.82rem] outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/25 transition-colors"
                           />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                            aria-label="Mostrar u ocultar contraseña"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#8b9bb4] hover:text-white cursor-pointer"
+                          >
+                            {showPassword ? (
+                              <EyeOff className="w-4 h-4" />
+                            ) : (
+                              <Eye className="w-4 h-4" />
+                            )}
+                          </button>
                         </div>
-                        <p className="text-xs text-slate-500 mt-1">
-                          Solo minúsculas, números y guiones. Sin espacios ni tildes.
-                        </p>
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-slate-800 mb-1.5">
-                          WhatsApp del negocio (Perú)
-                        </label>
-                        <input
-                          type="tel"
-                          required
-                          value={bizWhatsapp}
-                          onChange={(e) => setBizWhatsapp(e.target.value)}
-                          placeholder="51999888777"
-                          className="w-full min-h-[44px] px-3.5 py-2.5 text-sm font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
-                        />
-                        <p className="text-xs text-slate-500 mt-1">
-                          Incluye el código 51 seguido de tus 9 dígitos (ej: 51999888777).
-                        </p>
                       </div>
 
                       <button
                         type="submit"
-                        disabled={onboardingLoading}
-                        className="w-full min-h-[48px] px-4 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        disabled={authLoading}
+                        className="w-full min-h-[46px] bg-[#6366f1] hover:bg-[#4f46e5] disabled:opacity-60 text-white py-3 rounded-lg font-bold text-[0.85rem] shadow-[0_4px_16px_rgba(99,102,241,0.25)] flex items-center justify-center gap-2 mt-4 transition-colors cursor-pointer"
                       >
-                        {onboardingLoading ? (
+                        {authLoading ? (
                           <>
                             <Loader2 className="w-4 h-4 animate-spin" />
-                            Creando tu agenda...
+                            {authMode === 'register' ? 'Creando cuenta...' : 'Ingresando...'}
+                          </>
+                        ) : authMode === 'register' ? (
+                          <>
+                            Crear cuenta gratis
+                            <ArrowRight className="w-4 h-4" />
                           </>
                         ) : (
                           <>
-                            Guardar y entrar al panel
+                            Entrar a mi panel
                             <ArrowRight className="w-4 h-4" />
                           </>
                         )}
                       </button>
                     </form>
-                  ) : (
-                    /* Login / Registro para negocios */
-                    <div>
-                      <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-xl mb-5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAuthMode('register');
-                            setAuthError(null);
-                          }}
-                          className={`min-h-[40px] px-3 py-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                            authMode === 'register'
-                              ? 'bg-white text-indigo-700 shadow-xs'
-                              : 'text-slate-600 hover:text-slate-900'
-                          }`}
-                        >
-                          Registrar negocio
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAuthMode('login');
-                            setAuthError(null);
-                          }}
-                          className={`min-h-[40px] px-3 py-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                            authMode === 'login'
-                              ? 'bg-white text-indigo-700 shadow-xs'
-                              : 'text-slate-600 hover:text-slate-900'
-                          }`}
-                        >
-                          Iniciar sesión
-                        </button>
-                      </div>
-
-                      <form onSubmit={handleAuthSubmit} className="space-y-4">
-                        {authError && (
-                          <div className="p-3 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl">
-                            {authError}
-                          </div>
-                        )}
-
-                        {authMode === 'register' && (
-                          <div>
-                            <label className="block text-sm font-medium text-slate-800 mb-1.5">
-                              Tu nombre completo
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={name}
-                              onChange={(e) => setName(e.target.value)}
-                              placeholder="Ej: Carlos Mendoza"
-                              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
-                            />
-                          </div>
-                        )}
-
-                        <div>
-                          <label className="block text-sm font-medium text-slate-800 mb-1.5">
-                            Correo electrónico
-                          </label>
-                          <input
-                            type="email"
-                            required
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder="carlos@tunegocio.pe"
-                            className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-slate-800 mb-1.5">
-                            Contraseña
-                          </label>
-                          <div className="relative">
-                            <input
-                              type={showPassword ? 'text' : 'password'}
-                              required
-                              value={password}
-                              onChange={(e) => setPassword(e.target.value)}
-                              placeholder="Mínimo 6 caracteres"
-                              className="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowPassword((prev) => !prev)}
-                              aria-label="Mostrar u ocultar contraseña"
-                              className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-indigo-600 cursor-pointer"
-                            >
-                              {showPassword ? (
-                                <EyeOff className="w-4 h-4" />
-                              ) : (
-                                <Eye className="w-4 h-4" />
-                              )}
-                            </button>
-                          </div>
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={authLoading}
-                          className="w-full min-h-[48px] px-4 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                        >
-                          {authLoading ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              {authMode === 'register' ? 'Creando cuenta...' : 'Ingresando...'}
-                            </>
-                          ) : authMode === 'register' ? (
-                            <>
-                              Crear cuenta gratis
-                              <ArrowRight className="w-4 h-4" />
-                            </>
-                          ) : (
-                            <>
-                              Entrar a mi panel
-                              <ArrowRight className="w-4 h-4" />
-                            </>
-                          )}
-                        </button>
-                      </form>
-                    </div>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
-        </section>
+        </main>
 
-        {/* Cómo funciona */}
-        <section id="como-funciona" className="bg-white">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-            <div className="max-w-2xl mb-10">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-                Así funciona para tu negocio y tus clientes
-              </h2>
-              <p className="text-slate-600 mt-2 text-base">
-                Sin aplicaciones complicadas que descargar. Todo corre rápido desde el navegador del
-                celular.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="p-5 rounded-2xl border border-slate-200/80 bg-white shadow-md">
-                <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center mb-4">
-                  <Store className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900">01. Crea tu enlace</h3>
-                <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
-                  Registra tu negocio, personaliza tus servicios en S/ y define tu horario de
-                  atención.
-                </p>
+        {/* BOTTOM DOCK: HOW IT WORKS + RUBROS + BENEFITS */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr_0.85fr] gap-5 py-5 border-t border-white/[0.08] shrink-0">
+          {/* PANEL 1: CÓMO FUNCIONA */}
+          <section
+            id="como-funciona"
+            className="bg-[#11141e] border border-white/[0.08] rounded-xl p-5 flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h2 className="text-[0.85rem] font-bold text-white">
+                  Así funciona para tu negocio y tus clientes
+                </h2>
+                <span className="font-mono text-[0.65rem] text-[#8b9bb4] shrink-0">01–04</span>
               </div>
 
-              <div className="p-5 rounded-2xl border border-slate-200/80 bg-white shadow-md">
-                <div className="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center mb-4">
-                  <QrCode className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900">02. Comparte tu QR</h3>
-                <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
-                  Pon tu enlace en Instagram o imprime el cartel QR para que tus clientes reserven en
-                  el local.
-                </p>
-              </div>
-
-              <div className="p-5 rounded-2xl border border-slate-200/80 bg-white shadow-md">
-                <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center mb-4">
-                  <CalendarCheck className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900">03. Cero cruces</h3>
-                <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
-                  El sistema solo muestra bloques libres de 30 min por especialista, sin exponer datos
-                  privados.
-                </p>
-              </div>
-
-              <div className="p-5 rounded-2xl border border-slate-200/80 bg-white shadow-md">
-                <div className="w-11 h-11 rounded-xl bg-emerald-50 text-[#25D366] border border-emerald-100 flex items-center justify-center mb-4">
-                  <MessageCircle className="w-5 h-5" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900">04. Confirma por WhatsApp</h3>
-                <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
-                  El cliente envía su resumen a tu WhatsApp y tú puedes mandarle recordatorios en un
-                  clic.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Rubros en Perú con badges de colores suaves */}
-        <section id="rubros" className="border-t border-slate-200/80 bg-slate-50">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-            <div className="max-w-2xl mb-10">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-                Pensado para los rubros con mayor demanda en Perú
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-white border border-slate-200/80 shadow-md rounded-2xl p-6 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between gap-3 mb-4">
-                    <div className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center">
-                      <Scissors className="w-5 h-5" />
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                      Barberías
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900">Barberías y Peluquerías</h3>
-                  <p className="text-sm text-slate-600 mt-2">
-                    Cada barbero tiene su agenda separada. Tus clientes eligen corte, barba y
-                    horario favorito.
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="bg-[#161b26] border border-white/[0.08] p-3 rounded-lg">
+                  <div className="font-mono text-[0.65rem] font-bold text-[#6366f1] mb-1">01</div>
+                  <h3 className="text-[0.75rem] font-bold text-white mb-0.5">Crea tu enlace</h3>
+                  <p className="text-[0.68rem] text-[#8b9bb4] leading-[1.35]">
+                    Registra tu negocio, personaliza servicios en S/ y define horarios.
                   </p>
                 </div>
-                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-sm">
-                  <span className="text-slate-500">Corte + Barba</span>
-                  <span className="font-mono font-bold text-indigo-700 tabular-nums">
-                    S/ 45.00
-                  </span>
-                </div>
-              </div>
 
-              <div className="bg-white border border-slate-200/80 shadow-md rounded-2xl p-6 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between gap-3 mb-4">
-                    <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center">
-                      <Stethoscope className="w-5 h-5" />
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      Clínicas Dentales
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900">Clínicas Dentales</h3>
-                  <p className="text-sm text-slate-600 mt-2">
-                    Organiza evaluaciones, profilaxis y controles de ortodoncia con recordatorios
-                    por WhatsApp.
+                <div className="bg-[#161b26] border border-white/[0.08] p-3 rounded-lg">
+                  <div className="font-mono text-[0.65rem] font-bold text-[#6366f1] mb-1">02</div>
+                  <h3 className="text-[0.75rem] font-bold text-white mb-0.5">Comparte tu QR</h3>
+                  <p className="text-[0.68rem] text-[#8b9bb4] leading-[1.35]">
+                    Pon tu enlace en Instagram o imprime el cartel QR en mostrador.
                   </p>
                 </div>
-                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-sm">
-                  <span className="text-slate-500">Limpieza Dental</span>
-                  <span className="font-mono font-bold text-emerald-700 tabular-nums">
-                    S/ 90.00
-                  </span>
-                </div>
-              </div>
 
-              <div className="bg-white border border-slate-200/80 shadow-md rounded-2xl p-6 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between gap-3 mb-4">
-                    <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center">
-                      <Sparkles className="w-5 h-5" />
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                      Salones y Estética
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900">Salones y Estética</h3>
-                  <p className="text-sm text-slate-600 mt-2">
-                    Controla citas de manicure, pestañas, faciales y masajes con duración exacta por
-                    servicio.
+                <div className="bg-[#161b26] border border-white/[0.08] p-3 rounded-lg">
+                  <div className="font-mono text-[0.65rem] font-bold text-[#6366f1] mb-1">03</div>
+                  <h3 className="text-[0.75rem] font-bold text-white mb-0.5">Cero cruces</h3>
+                  <p className="text-[0.68rem] text-[#8b9bb4] leading-[1.35]">
+                    Solo muestra bloques libres de 30 min por especialista sin fallas.
                   </p>
                 </div>
-                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-sm">
-                  <span className="text-slate-500">Limpieza Facial</span>
-                  <span className="font-mono font-bold text-amber-700 tabular-nums">
-                    S/ 80.00
-                  </span>
+
+                <div className="bg-[#161b26] border border-white/[0.08] p-3 rounded-lg">
+                  <div className="font-mono text-[0.65rem] font-bold text-[#25d366] mb-1">04</div>
+                  <h3 className="text-[0.75rem] font-bold text-white mb-0.5">
+                    Confirma WhatsApp
+                  </h3>
+                  <p className="text-[0.68rem] text-[#8b9bb4] leading-[1.35]">
+                    El cliente manda su resumen y respondes recordatorios en un clic.
+                  </p>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Beneficios */}
-        <section id="beneficios" className="border-t border-slate-200/80 bg-white">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-            <div className="bg-gradient-to-r from-indigo-50 via-white to-emerald-50 border border-indigo-100 rounded-3xl p-6 sm:p-10 shadow-md grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-7">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          {/* PANEL 2: RUBROS */}
+          <section
+            id="rubros"
+            className="bg-[#11141e] border border-white/[0.08] rounded-xl p-5 flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h2 className="text-[0.85rem] font-bold text-white">
+                  Pensado para los rubros con mayor demanda
+                </h2>
+                <span className="font-mono text-[0.65rem] text-[#8b9bb4] shrink-0">Perú</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="bg-[#161b26] border border-white/[0.08] rounded-lg p-3 flex flex-col justify-between">
+                  <div>
+                    <div className="mb-1.5">
+                      <span className="inline-block font-mono text-[0.62rem] font-semibold px-1.5 py-0.5 rounded bg-[#6366f1]/15 text-[#a5b4fc]">
+                        BARBERÍAS
+                      </span>
+                    </div>
+                    <h3 className="text-[0.75rem] font-bold text-white">
+                      Barberías y Peluquerías
+                    </h3>
+                    <p className="text-[0.66rem] text-[#8b9bb4] leading-[1.3] mt-1">
+                      Agendas separadas por barbero para corte y barba.
+                    </p>
+                  </div>
+                  <div className="mt-2.5 pt-1.5 border-t border-white/[0.05] flex justify-between text-[0.68rem]">
+                    <span className="text-[#8b9bb4]">Corte + Barba</span>
+                    <span className="font-mono font-bold text-white tabular-nums">S/ 45.00</span>
+                  </div>
+                </div>
+
+                <div className="bg-[#161b26] border border-white/[0.08] rounded-lg p-3 flex flex-col justify-between">
+                  <div>
+                    <div className="mb-1.5">
+                      <span className="inline-block font-mono text-[0.62rem] font-semibold px-1.5 py-0.5 rounded bg-[#10b981]/15 text-[#6ee7b7]">
+                        DENTALES
+                      </span>
+                    </div>
+                    <h3 className="text-[0.75rem] font-bold text-white">Clínicas Dentales</h3>
+                    <p className="text-[0.66rem] text-[#8b9bb4] leading-[1.3] mt-1">
+                      Profilaxis, evaluaciones y ortodoncia organizada.
+                    </p>
+                  </div>
+                  <div className="mt-2.5 pt-1.5 border-t border-white/[0.05] flex justify-between text-[0.68rem]">
+                    <span className="text-[#8b9bb4]">Limpieza Dental</span>
+                    <span className="font-mono font-bold text-white tabular-nums">S/ 90.00</span>
+                  </div>
+                </div>
+
+                <div className="bg-[#161b26] border border-white/[0.08] rounded-lg p-3 flex flex-col justify-between">
+                  <div>
+                    <div className="mb-1.5">
+                      <span className="inline-block font-mono text-[0.62rem] font-semibold px-1.5 py-0.5 rounded bg-[#f59e0b]/15 text-[#fcd34d]">
+                        ESTÉTICA
+                      </span>
+                    </div>
+                    <h3 className="text-[0.75rem] font-bold text-white">Salones y Estética</h3>
+                    <p className="text-[0.66rem] text-[#8b9bb4] leading-[1.3] mt-1">
+                      Pestañas, manicure y faciales con duración exacta.
+                    </p>
+                  </div>
+                  <div className="mt-2.5 pt-1.5 border-t border-white/[0.05] flex justify-between text-[0.68rem]">
+                    <span className="text-[#8b9bb4]">Limpieza Facial</span>
+                    <span className="font-mono font-bold text-white tabular-nums">S/ 80.00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* PANEL 3: BENEFICIOS CALLOUT */}
+          <section
+            id="beneficios"
+            className="border border-white/[0.08] rounded-xl p-5 flex flex-col justify-between bg-gradient-to-br from-[#6366f1]/10 to-[#10b981]/5"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h2 className="text-[0.85rem] font-bold text-white">
                   Control total desde tu celular
                 </h2>
-                <ul className="mt-6 space-y-3.5 text-sm sm:text-base text-slate-700">
-                  <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
-                    <span>
-                      Cambia el estado de cada cita (pendiente, confirmada, completada o cancelada)
-                      en un toque.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>
-                      Activa o pausa servicios y especialistas en segundos sin perder historial.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
-                    <span>
-                      Configura feriados o días cerrados de lunes a domingo en cualquier momento.
-                    </span>
-                  </li>
-                </ul>
+                <span className="font-mono text-[0.65rem] text-[#8b9bb4] shrink-0">Panel</span>
               </div>
-              <div className="lg:col-span-5 flex lg:justify-end">
-                <button
-                  type="button"
-                  onClick={() => scrollToAuth('register')}
-                  className="w-full sm:w-auto min-h-[48px] px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-md inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  Empezar ahora gratis
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
+              <ul className="space-y-2 mb-4">
+                <li className="text-[0.72rem] text-slate-300 flex items-start gap-2 leading-[1.35]">
+                  <Check className="w-3.5 h-3.5 text-[#6366f1] shrink-0 mt-0.5" />
+                  <span>
+                    Cambia el estado de cada cita (pendiente, confirmada, completada) en un toque.
+                  </span>
+                </li>
+                <li className="text-[0.72rem] text-slate-300 flex items-start gap-2 leading-[1.35]">
+                  <Check className="w-3.5 h-3.5 text-[#10b981] shrink-0 mt-0.5" />
+                  <span>
+                    Activa o pausa servicios y especialistas en segundos sin perder historial.
+                  </span>
+                </li>
+                <li className="text-[0.72rem] text-slate-300 flex items-start gap-2 leading-[1.35]">
+                  <Check className="w-3.5 h-3.5 text-[#6366f1] shrink-0 mt-0.5" />
+                  <span>Configura feriados o días cerrados de lunes a domingo cuando quieras.</span>
+                </li>
+              </ul>
             </div>
-          </div>
-        </section>
-      </main>
 
-      <footer className="border-t border-slate-200 bg-slate-50 py-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500">
-          <span className="font-extrabold text-indigo-600 font-display">TurnoPe</span>
-          <span>Reservas y citas online para negocios en Perú</span>
+            <button
+              type="button"
+              onClick={() => scrollToAuth('register')}
+              className="w-full min-h-[40px] bg-white hover:bg-slate-200 text-[#090a0f] py-2.5 px-4 rounded-lg font-bold text-[0.78rem] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <span>Empezar ahora gratis</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </section>
         </div>
-      </footer>
+
+        {/* FOOTER */}
+        <footer className="border-t border-white/[0.08] py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[0.72rem] text-[#8b9bb4] shrink-0">
+          <span className="font-bold text-white">TurnoPe</span>
+          <span>Reservas y citas online para negocios en Perú</span>
+        </footer>
+      </div>
     </div>
   );
 }

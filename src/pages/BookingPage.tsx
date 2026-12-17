@@ -334,24 +334,24 @@ export default function BookingPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-emerald-50 flex flex-col items-center justify-center px-4">
-        <Loader2 className="w-7 h-7 animate-spin text-indigo-600" />
-        <p className="text-sm text-slate-600 mt-3">Cargando agenda del negocio...</p>
+      <div className="min-h-screen bg-[#090a0f] flex flex-col items-center justify-center px-4">
+        <Loader2 className="w-7 h-7 animate-spin text-[#6366f1]" />
+        <p className="text-sm text-[#8b9bb4] mt-3">Cargando agenda del negocio...</p>
       </div>
     );
   }
 
   if (loadError) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
-        <div className="max-w-md w-full bg-white border border-slate-200/80 shadow-md rounded-2xl p-6 text-center space-y-4">
-          <AlertCircle className="w-10 h-10 text-rose-600 mx-auto" />
-          <h1 className="text-xl font-bold text-slate-900">Error de conexión</h1>
-          <p className="text-sm text-slate-600">{loadError}</p>
+      <div className="min-h-screen bg-[#090a0f] flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-[#11141e] border border-white/[0.08] shadow-[0_16px_40px_rgba(0,0,0,0.45)] rounded-2xl p-6 text-center space-y-4">
+          <AlertCircle className="w-10 h-10 text-rose-400 mx-auto" />
+          <h1 className="text-xl font-bold text-white">Error de conexión</h1>
+          <p className="text-sm text-[#8b9bb4]">{loadError}</p>
           <button
             type="button"
             onClick={fetchBusinessData}
-            className="min-h-[44px] px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer"
+            className="min-h-[44px] px-5 py-2.5 bg-[#6366f1] hover:bg-[#4f46e5] text-white text-sm font-semibold rounded-lg inline-flex items-center gap-2 cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             Reintentar
@@ -363,17 +363,17 @@ export default function BookingPage() {
 
   if (!business) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
-        <div className="max-w-md w-full bg-white border border-slate-200/80 shadow-md rounded-2xl p-7 text-center space-y-4">
-          <Scissors className="w-10 h-10 text-indigo-400 mx-auto" />
-          <h1 className="text-xl font-bold text-slate-900">Negocio no encontrado</h1>
-          <p className="text-sm text-slate-600">
+      <div className="min-h-screen bg-[#090a0f] flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-[#11141e] border border-white/[0.08] shadow-[0_16px_40px_rgba(0,0,0,0.45)] rounded-2xl p-7 text-center space-y-4">
+          <Scissors className="w-10 h-10 text-[#6366f1] mx-auto" />
+          <h1 className="text-xl font-bold text-white">Negocio no encontrado</h1>
+          <p className="text-sm text-[#8b9bb4]">
             No encontramos una agenda registrada bajo el enlace{' '}
-            <span className="font-mono text-indigo-600">/{slug}</span>.
+            <span className="font-mono text-[#a5b4fc]">/{slug}</span>.
           </p>
           <Link
             to="/"
-            className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl"
+            className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 bg-[#6366f1] hover:bg-[#4f46e5] text-white text-sm font-semibold rounded-lg"
           >
             Ir al inicio
           </Link>
@@ -385,25 +385,25 @@ export default function BookingPage() {
   // Estado expirado: aviso elegante
   if (business.subscription_status === 'expired') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-emerald-50 flex flex-col">
-        <header className="bg-white/90 backdrop-blur-md border-b border-indigo-100">
+      <div className="min-h-screen bg-[#090a0f] flex flex-col">
+        <header className="bg-[#11141e]/90 backdrop-blur-md border-b border-white/[0.08]">
           <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
-            <span className="font-bold text-slate-900 font-display truncate">{business.name}</span>
-            <Link to="/" className="text-xs font-semibold text-indigo-600 hover:text-indigo-700">
-              TurnoPe
+            <span className="font-bold text-white font-display truncate">{business.name}</span>
+            <Link to="/" className="text-xs font-semibold text-[#a5b4fc] hover:text-white">
+              Turno<span className="text-[#6366f1]">Pe</span>
             </Link>
           </div>
         </header>
 
         <main className="flex-1 flex items-center justify-center px-4 py-12">
-          <div className="max-w-md w-full bg-white border border-slate-200/80 shadow-md rounded-2xl p-7 sm:p-8 text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+          <div className="max-w-md w-full bg-[#11141e] border border-white/[0.08] shadow-[0_16px_40px_rgba(0,0,0,0.45)] rounded-2xl p-7 sm:p-8 text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
               <Clock className="w-6 h-6" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900">Agenda temporalmente inactiva</h1>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Las reservas online para <strong className="text-slate-900">{business.name}</strong>{' '}
-              se encuentran pausadas en este momento. Puedes comunicarte directamente con el local si
+            <h1 className="text-2xl font-bold text-white">Agenda temporalmente inactiva</h1>
+            <p className="text-sm text-[#8b9bb4] leading-relaxed">
+              Las reservas online para <strong className="text-white">{business.name}</strong> se
+              encuentran pausadas en este momento. Puedes comunicarte directamente con el local si
               necesitas atención.
             </p>
             {business.whatsapp && (
@@ -411,7 +411,7 @@ export default function BookingPage() {
                 href={`https://wa.me/${normalizePeruWhatsapp(business.whatsapp)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[48px] px-5 py-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-semibold text-sm rounded-xl shadow-md inline-flex items-center justify-center gap-2 transition-colors"
+                className="w-full min-h-[48px] px-5 py-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-sm rounded-xl shadow-lg inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <MessageCircle className="w-5 h-5" />
                 Escribir por WhatsApp
@@ -427,70 +427,70 @@ export default function BookingPage() {
   if (confirmed) {
     const waUrl = buildWhatsappUrl(confirmed, business);
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-emerald-50 flex flex-col">
-        <header className="bg-white/90 backdrop-blur-md border-b border-indigo-100">
+      <div className="min-h-screen bg-[#090a0f] flex flex-col">
+        <header className="bg-[#11141e]/90 backdrop-blur-md border-b border-white/[0.08]">
           <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between">
-            <span className="font-bold text-slate-900 font-display truncate">{business.name}</span>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Reserva registrada
+            <span className="font-bold text-white font-display truncate">{business.name}</span>
+            <span className="px-2.5 py-0.5 rounded font-mono text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              RESERVA REGISTRADA
             </span>
           </div>
         </header>
 
         <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
-          <div className="max-w-lg w-full bg-white border border-slate-200/80 shadow-md rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="max-w-lg w-full bg-[#11141e] border border-white/[0.08] shadow-[0_16px_40px_rgba(0,0,0,0.45)] rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="text-center space-y-2">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-[#25d366] flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h1 className="text-2xl font-bold text-slate-900 pt-2">
+              <h1 className="text-2xl font-bold text-white pt-2">
                 ¡Tu cita quedó reservada!
               </h1>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-[#8b9bb4]">
                 Envía el resumen por WhatsApp al negocio para recibir tu confirmación final.
               </p>
             </div>
 
-            <div className="border-t border-b border-slate-200 py-4 space-y-3 text-sm">
+            <div className="border-t border-b border-white/[0.08] py-4 space-y-3 text-sm">
               <div className="flex items-center justify-between gap-4">
-                <span className="text-slate-500">Negocio</span>
-                <span className="font-semibold text-slate-900 text-right">{business.name}</span>
+                <span className="text-[#8b9bb4]">Negocio</span>
+                <span className="font-semibold text-white text-right">{business.name}</span>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <span className="text-slate-500">Servicio</span>
-                <span className="font-semibold text-slate-900 text-right">
+                <span className="text-[#8b9bb4]">Servicio</span>
+                <span className="font-semibold text-white text-right">
                   {confirmed.serviceName}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <span className="text-slate-500">Precio</span>
-                <span className="font-mono font-bold text-indigo-700 tabular-nums">
+                <span className="text-[#8b9bb4]">Precio</span>
+                <span className="font-mono font-bold text-[#a5b4fc] tabular-nums">
                   {formatCurrencyPEN(confirmed.servicePrice)}
                 </span>
               </div>
               {confirmed.staffName && (
                 <div className="flex items-center justify-between gap-4">
-                  <span className="text-slate-500">Especialista</span>
-                  <span className="font-medium text-slate-900 text-right">
+                  <span className="text-[#8b9bb4]">Especialista</span>
+                  <span className="font-medium text-white text-right">
                     {confirmed.staffName}
                   </span>
                 </div>
               )}
               <div className="flex items-center justify-between gap-4">
-                <span className="text-slate-500">Fecha</span>
-                <span className="font-medium text-slate-900 capitalize">
+                <span className="text-[#8b9bb4]">Fecha</span>
+                <span className="font-medium text-white capitalize">
                   {formatReadableDate(confirmed.dateISO)}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <span className="text-slate-500">Horario</span>
-                <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                <span className="text-[#8b9bb4]">Horario</span>
+                <span className="font-mono font-semibold text-white tabular-nums">
                   {confirmed.startTime} – {confirmed.endTime}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <span className="text-slate-500">Cliente</span>
-                <span className="font-medium text-slate-900 text-right">
+                <span className="text-[#8b9bb4]">Cliente</span>
+                <span className="font-medium text-white text-right">
                   {confirmed.customerName}
                 </span>
               </div>
@@ -501,7 +501,7 @@ export default function BookingPage() {
                 href={waUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[54px] px-5 py-3.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-base rounded-xl flex items-center justify-center gap-2.5 shadow-md transition-colors"
+                className="w-full min-h-[54px] px-5 py-3.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-base rounded-xl flex items-center justify-center gap-2.5 shadow-lg transition-colors"
               >
                 <MessageCircle className="w-5 h-5 shrink-0" />
                 Enviar confirmación por WhatsApp
@@ -510,7 +510,7 @@ export default function BookingPage() {
               <button
                 type="button"
                 onClick={resetBooking}
-                className="w-full min-h-[44px] px-4 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50 rounded-xl transition-colors cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-[#a5b4fc] hover:bg-white/[0.05] rounded-xl transition-colors cursor-pointer"
               >
                 Hacer otra reserva
               </button>
@@ -522,9 +522,9 @@ export default function BookingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col pb-24 lg:pb-12">
-      {/* Encabezado con degradado sutil */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-indigo-100">
+    <div className="min-h-screen bg-[#090a0f] text-[#f0f4fc] flex flex-col pb-24 lg:pb-12">
+      {/* Encabezado */}
+      <header className="sticky top-0 z-30 bg-[#11141e]/95 backdrop-blur-md border-b border-white/[0.08]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             {business.logo_url ? (
@@ -532,38 +532,40 @@ export default function BookingPage() {
                 src={business.logo_url}
                 alt={business.name}
                 referrerPolicy="no-referrer"
-                className="w-8 h-8 rounded-lg object-cover border border-indigo-100 shrink-0"
+                className="w-8 h-8 rounded-lg object-cover border border-white/10 shrink-0"
               />
             ) : (
-              <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm font-bold shrink-0 shadow-xs">
+              <div className="w-8 h-8 rounded-lg bg-[#6366f1] text-white flex items-center justify-center text-sm font-bold shrink-0 shadow-[0_2px_10px_rgba(99,102,241,0.3)]">
                 {business.name.charAt(0).toUpperCase()}
               </div>
             )}
-            <h1 className="text-base sm:text-lg font-bold text-slate-900 truncate font-display">
+            <h1 className="text-base sm:text-lg font-bold text-white truncate font-display">
               {business.name}
             </h1>
           </div>
 
           <Link
             to="/"
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 whitespace-nowrap shrink-0"
+            className="text-xs font-bold text-white hover:text-[#a5b4fc] whitespace-nowrap shrink-0"
           >
-            TurnoPe
+            Turno<span className="text-[#6366f1]">Pe</span>
           </Link>
         </div>
       </header>
 
-      {/* Banner superior sutil */}
-      <div className="bg-gradient-to-r from-indigo-50 via-white to-emerald-50 border-b border-indigo-100/70">
+      {/* Banner superior */}
+      <div className="bg-gradient-to-r from-[#6366f1]/15 via-[#11141e] to-[#10b981]/10 border-b border-white/[0.08]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold text-indigo-600">Reserva online inmediata</p>
-            <p className="text-sm text-slate-600">
+            <p className="font-mono text-[11px] font-bold text-[#a5b4fc] tracking-wide">
+              RESERVA ONLINE INMEDIATA
+            </p>
+            <p className="text-sm text-[#8b9bb4] mt-0.5">
               Elige tu servicio, horario disponible y confirma directo por WhatsApp.
             </p>
           </div>
-          <span className="inline-flex items-center self-start sm:self-auto px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            Atención en Soles (S/)
+          <span className="inline-flex items-center self-start sm:self-auto px-2.5 py-1 rounded font-mono text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            TARIFAS EN S/
           </span>
         </div>
       </div>
@@ -576,14 +578,14 @@ export default function BookingPage() {
               {/* Paso 1: Servicio */}
               <section className="space-y-3">
                 <div className="flex items-baseline justify-between">
-                  <h2 className="text-lg font-bold text-slate-900">1. Elige el servicio</h2>
-                  <span className="text-xs font-medium text-indigo-600">
+                  <h2 className="text-lg font-bold text-white">1. Elige el servicio</h2>
+                  <span className="font-mono text-xs text-[#a5b4fc]">
                     {services.length} disponibles
                   </span>
                 </div>
 
                 {services.length === 0 ? (
-                  <div className="p-6 bg-white border border-slate-200/80 shadow-md rounded-2xl text-center text-sm text-slate-600">
+                  <div className="p-6 bg-[#11141e] border border-white/[0.08] rounded-2xl text-center text-sm text-[#8b9bb4]">
                     Este negocio aún no tiene servicios activos publicados.
                   </div>
                 ) : (
@@ -595,22 +597,24 @@ export default function BookingPage() {
                           key={service.id}
                           type="button"
                           onClick={() => setSelectedServiceId(service.id)}
-                          className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 min-h-[64px] shadow-sm ${
+                          className={`w-full text-left p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-4 min-h-[64px] ${
                             isSelected
-                              ? 'bg-indigo-50/70 border-indigo-600 ring-1 ring-indigo-600 shadow-md'
-                              : 'bg-white border-slate-200/80 hover:border-indigo-300'
+                              ? 'bg-[#6366f1]/15 border-[#6366f1] ring-1 ring-[#6366f1] shadow-[0_4px_16px_rgba(99,102,241,0.2)]'
+                              : 'bg-[#11141e] border-white/[0.08] hover:border-white/20'
                           }`}
                         >
                           <div className="min-w-0">
-                            <p className="text-sm sm:text-base font-semibold text-slate-900 truncate">
+                            <p className="text-sm sm:text-base font-semibold text-white truncate">
                               {service.name}
                             </p>
-                            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 flex items-center gap-1.5">
-                              <Clock className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                              <span className="tabular-nums">{service.duration_minutes} min</span>
+                            <p className="text-xs sm:text-sm text-[#8b9bb4] mt-0.5 flex items-center gap-1.5">
+                              <Clock className="w-3.5 h-3.5 text-[#a5b4fc] shrink-0" />
+                              <span className="font-mono tabular-nums">
+                                {service.duration_minutes} min
+                              </span>
                             </p>
                           </div>
-                          <span className="font-mono text-sm sm:text-base font-bold text-indigo-700 tabular-nums shrink-0">
+                          <span className="font-mono text-sm sm:text-base font-bold text-white tabular-nums shrink-0">
                             {formatCurrencyPEN(service.price)}
                           </span>
                         </button>
@@ -623,25 +627,25 @@ export default function BookingPage() {
               {/* Paso 2: Especialista (solo si existen activos) */}
               {staff.length > 0 && (
                 <section className="space-y-3">
-                  <h2 className="text-lg font-bold text-slate-900">2. Elige un especialista</h2>
+                  <h2 className="text-lg font-bold text-white">2. Elige un especialista</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <button
                       type="button"
                       onClick={() => setSelectedStaffId('any')}
-                      className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 min-h-[56px] shadow-sm ${
+                      className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-3 min-h-[56px] ${
                         selectedStaffId === 'any'
-                          ? 'bg-indigo-50/70 border-indigo-600 ring-1 ring-indigo-600 shadow-md'
-                          : 'bg-white border-slate-200/80 hover:border-indigo-300'
+                          ? 'bg-[#6366f1]/15 border-[#6366f1] ring-1 ring-[#6366f1]'
+                          : 'bg-[#11141e] border-white/[0.08] hover:border-white/20'
                       }`}
                     >
-                      <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-[#6366f1]/20 text-[#a5b4fc] flex items-center justify-center shrink-0">
                         <User className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900 truncate">
+                        <p className="text-sm font-semibold text-white truncate">
                           Cualquiera disponible
                         </p>
-                        <p className="text-xs text-slate-500 truncate">
+                        <p className="text-xs text-[#8b9bb4] truncate">
                           Te asignamos el primer turno libre
                         </p>
                       </div>
@@ -654,21 +658,21 @@ export default function BookingPage() {
                           key={member.id}
                           type="button"
                           onClick={() => setSelectedStaffId(member.id)}
-                          className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 min-h-[56px] shadow-sm ${
+                          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-3 min-h-[56px] ${
                             isSelected
-                              ? 'bg-indigo-50/70 border-indigo-600 ring-1 ring-indigo-600 shadow-md'
-                              : 'bg-white border-slate-200/80 hover:border-indigo-300'
+                              ? 'bg-[#6366f1]/15 border-[#6366f1] ring-1 ring-[#6366f1]'
+                              : 'bg-[#11141e] border-white/[0.08] hover:border-white/20'
                           }`}
                         >
-                          <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
+                          <div className="w-9 h-9 rounded-lg bg-[#6366f1] text-white flex items-center justify-center text-xs font-bold shrink-0">
                             {member.name.charAt(0).toUpperCase()}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-slate-900 truncate">
+                            <p className="text-sm font-semibold text-white truncate">
                               {member.name}
                             </p>
                             {member.specialty && (
-                              <p className="text-xs text-slate-500 truncate">{member.specialty}</p>
+                              <p className="text-xs text-[#8b9bb4] truncate">{member.specialty}</p>
                             )}
                           </div>
                         </button>
@@ -680,7 +684,7 @@ export default function BookingPage() {
 
               {/* Paso 3: Fecha y hora */}
               <section className="space-y-4">
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-white">
                   {staff.length > 0 ? '3.' : '2.'} Fecha y hora disponible
                 </h2>
 
@@ -695,53 +699,53 @@ export default function BookingPage() {
                         key={d.dateISO}
                         type="button"
                         onClick={() => setSelectedDate(d.dateISO)}
-                        className={`shrink-0 min-w-[68px] min-h-[72px] px-3 py-2.5 rounded-2xl border flex flex-col items-center justify-center transition-colors cursor-pointer ${
+                        className={`shrink-0 min-w-[68px] min-h-[72px] px-3 py-2.5 rounded-xl border flex flex-col items-center justify-center transition-colors cursor-pointer ${
                           isSelected
-                            ? 'bg-indigo-600 border-indigo-600 text-white shadow-md'
+                            ? 'bg-[#6366f1] border-[#6366f1] text-white shadow-[0_4px_16px_rgba(99,102,241,0.3)]'
                             : isClosed
-                              ? 'bg-slate-100 border-slate-200 text-slate-400'
-                              : 'bg-white border-slate-200 text-slate-900 hover:border-indigo-400'
+                              ? 'bg-[#11141e]/60 border-white/[0.04] text-[#8b9bb4]/40'
+                              : 'bg-[#11141e] border-white/[0.08] text-white hover:border-[#6366f1]/60'
                         }`}
                       >
-                        <span className="text-[11px] font-medium uppercase">
+                        <span className="font-mono text-[10px] font-bold uppercase">
                           {d.isToday ? 'Hoy' : d.dayShort}
                         </span>
                         <span className="text-lg font-bold tabular-nums leading-tight mt-0.5">
                           {d.dayNum}
                         </span>
-                        <span className="text-[11px] opacity-85">{d.monthShort}</span>
+                        <span className="text-[11px] opacity-80">{d.monthShort}</span>
                       </button>
                     );
                   })}
                 </div>
 
                 {/* Bloques de 30 minutos */}
-                <div className="bg-white border border-slate-200/80 shadow-md rounded-2xl p-4 sm:p-5">
+                <div className="bg-[#11141e] border border-white/[0.08] rounded-2xl p-4 sm:p-5">
                   {!selectedService ? (
-                    <p className="text-sm text-slate-500 text-center py-4">
+                    <p className="text-sm text-[#8b9bb4] text-center py-4">
                       Selecciona primero un servicio para ver los horarios.
                     </p>
                   ) : !availabilityForSelectedDay || availabilityForSelectedDay.is_closed ? (
                     <div className="text-center py-6 space-y-1">
-                      <Calendar className="w-6 h-6 text-slate-400 mx-auto" />
-                      <p className="text-sm font-medium text-slate-800">Cerrado este día</p>
-                      <p className="text-xs text-slate-500">
+                      <Calendar className="w-6 h-6 text-[#8b9bb4] mx-auto" />
+                      <p className="text-sm font-medium text-white">Cerrado este día</p>
+                      <p className="text-xs text-[#8b9bb4]">
                         Elige otra fecha disponible en la parte superior.
                       </p>
                     </div>
                   ) : availableSlots.length === 0 ? (
                     <div className="text-center py-6 space-y-1">
-                      <Clock className="w-6 h-6 text-slate-400 mx-auto" />
-                      <p className="text-sm font-medium text-slate-800">
+                      <Clock className="w-6 h-6 text-[#8b9bb4] mx-auto" />
+                      <p className="text-sm font-medium text-white">
                         Sin horarios libres para esta fecha
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-[#8b9bb4]">
                         Prueba otro día o cambia de especialista.
                       </p>
                     </div>
                   ) : (
                     <div>
-                      <p className="text-xs font-medium text-slate-500 mb-3">
+                      <p className="font-mono text-xs text-[#8b9bb4] mb-3">
                         Horarios disponibles ({availableSlots.length}) · Bloques de 30 min
                       </p>
                       <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -752,10 +756,10 @@ export default function BookingPage() {
                               key={slot.startTime}
                               type="button"
                               onClick={() => setSelectedSlot(slot)}
-                              className={`min-h-[44px] px-3 py-2 rounded-xl border font-mono text-sm font-semibold tabular-nums transition-colors cursor-pointer ${
+                              className={`min-h-[44px] px-3 py-2 rounded-lg border font-mono text-sm font-bold tabular-nums transition-colors cursor-pointer ${
                                 isSelected
-                                  ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
-                                  : 'bg-slate-50 border-slate-200 text-slate-900 hover:border-indigo-500 hover:bg-indigo-50/50'
+                                  ? 'bg-[#6366f1] border-[#6366f1] text-white shadow-[0_4px_12px_rgba(99,102,241,0.25)]'
+                                  : 'bg-[#161b26] border-white/[0.08] text-white hover:border-[#6366f1]/70'
                               }`}
                             >
                               {slot.startTime}
@@ -770,19 +774,19 @@ export default function BookingPage() {
 
               {/* Paso 4: Datos del cliente */}
               <section className="space-y-4">
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-white">
                   {staff.length > 0 ? '4.' : '3.'} Tus datos
                 </h2>
 
-                <div className="bg-white border border-slate-200/80 shadow-md rounded-2xl p-4 sm:p-5 space-y-4">
+                <div className="bg-[#11141e] border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-4">
                   {submitError && (
-                    <div className="p-3 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl">
+                    <div className="p-3 text-sm text-rose-300 bg-rose-500/15 border border-rose-500/30 rounded-lg">
                       {submitError}
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-800 mb-1.5">
+                    <label className="block text-xs font-semibold text-[#8b9bb4] mb-1.5">
                       Nombre completo
                     </label>
                     <input
@@ -791,12 +795,12 @@ export default function BookingPage() {
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       placeholder="Ej: Luis Quispe"
-                      className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[#090b10] border border-white/[0.08] text-white rounded-lg outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/25"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-800 mb-1.5">
+                    <label className="block text-xs font-semibold text-[#8b9bb4] mb-1.5">
                       Tu número de WhatsApp
                     </label>
                     <input
@@ -805,15 +809,15 @@ export default function BookingPage() {
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
                       placeholder="999888777"
-                      className="w-full min-h-[44px] px-3.5 py-2.5 text-sm font-mono bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 text-sm font-mono bg-[#090b10] border border-white/[0.08] text-white rounded-lg outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/25"
                     />
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="text-xs text-[#8b9bb4] mt-1">
                       Para enviarte recordatorios de tu cita.
                     </p>
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-slate-800 mb-1.5">
+                    <label className="block text-xs font-semibold text-[#8b9bb4] mb-1.5">
                       Nota adicional (opcional)
                     </label>
                     <textarea
@@ -821,7 +825,7 @@ export default function BookingPage() {
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Ej: Preferencia de estilo, alergia o indicación..."
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600 resize-none"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#090b10] border border-white/[0.08] text-white rounded-lg outline-none focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1]/25 resize-none"
                     />
                   </div>
                 </div>
@@ -830,26 +834,26 @@ export default function BookingPage() {
 
             {/* Columna derecha en desktop: Resumen sticky */}
             <aside className="lg:col-span-5 lg:sticky lg:top-20">
-              <div className="bg-white border border-slate-200/80 shadow-md rounded-2xl p-5 sm:p-6 space-y-5">
+              <div className="bg-[#11141e] border border-white/[0.08] shadow-[0_16px_40px_rgba(0,0,0,0.45)] rounded-2xl p-5 sm:p-6 space-y-5">
                 <div>
-                  <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                    Resumen de tu reserva
+                  <span className="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#6366f1]/15 text-[#a5b4fc] border border-[#6366f1]/30">
+                    RESUMEN DE RESERVA
                   </span>
-                  <h3 className="text-lg font-bold text-slate-900 mt-2">{business.name}</h3>
+                  <h3 className="text-lg font-bold text-white mt-2">{business.name}</h3>
                 </div>
 
-                <div className="space-y-3 pt-3 border-t border-slate-100 text-sm">
+                <div className="space-y-3 pt-3 border-t border-white/[0.08] text-sm">
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-slate-500">Servicio</span>
-                    <span className="font-semibold text-slate-900 text-right">
+                    <span className="text-[#8b9bb4]">Servicio</span>
+                    <span className="font-semibold text-white text-right">
                       {selectedService ? selectedService.name : 'Por elegir'}
                     </span>
                   </div>
 
                   {staff.length > 0 && (
                     <div className="flex items-center justify-between gap-4">
-                      <span className="text-slate-500">Especialista</span>
-                      <span className="font-medium text-slate-900 text-right">
+                      <span className="text-[#8b9bb4]">Especialista</span>
+                      <span className="font-medium text-white text-right">
                         {selectedStaffId === 'any'
                           ? 'Cualquiera disponible'
                           : staff.find((s) => s.id === selectedStaffId)?.name || 'Por elegir'}
@@ -858,24 +862,24 @@ export default function BookingPage() {
                   )}
 
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-slate-500">Fecha</span>
-                    <span className="font-medium text-slate-900 capitalize">
+                    <span className="text-[#8b9bb4]">Fecha</span>
+                    <span className="font-medium text-white capitalize">
                       {formatReadableDate(selectedDate)}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-slate-500">Hora</span>
-                    <span className="font-mono font-semibold text-indigo-700 tabular-nums">
+                    <span className="text-[#8b9bb4]">Hora</span>
+                    <span className="font-mono font-bold text-[#a5b4fc] tabular-nums">
                       {selectedSlot
                         ? `${selectedSlot.startTime} – ${selectedSlot.endTime}`
                         : 'Elige una hora'}
                     </span>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
-                    <span className="font-semibold text-slate-900">Total estimado</span>
-                    <span className="font-mono text-xl font-bold text-indigo-700 tabular-nums">
+                  <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between">
+                    <span className="font-semibold text-white">Total estimado</span>
+                    <span className="font-mono text-xl font-bold text-white tabular-nums">
                       {selectedService ? formatCurrencyPEN(selectedService.price) : 'S/ 0.00'}
                     </span>
                   </div>
@@ -884,7 +888,7 @@ export default function BookingPage() {
                 <button
                   type="submit"
                   disabled={submitting || !selectedService || !selectedSlot}
-                  className="hidden lg:flex w-full min-h-[50px] px-5 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-500 text-white font-semibold text-sm rounded-xl shadow-md items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="hidden lg:flex w-full min-h-[50px] px-5 py-3 bg-[#6366f1] hover:bg-[#4f46e5] disabled:bg-[#161b26] disabled:text-[#8b9bb4]/50 text-white font-bold text-sm rounded-lg shadow-[0_4px_16px_rgba(99,102,241,0.25)] items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   {submitting ? (
                     <>
@@ -900,22 +904,22 @@ export default function BookingPage() {
           </div>
 
           {/* Barra fija inferior en celular (Thumb Zone) */}
-          <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 p-3.5 bg-white/95 backdrop-blur-md border-t border-indigo-100">
+          <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 p-3.5 bg-[#11141e]/95 backdrop-blur-md border-t border-white/[0.08]">
             <div className="max-w-lg mx-auto flex items-center gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-slate-500 truncate">
+                <p className="text-xs text-[#8b9bb4] truncate">
                   {selectedSlot
                     ? `${selectedSlot.startTime} · ${formatReadableDate(selectedDate)}`
                     : 'Elige fecha y hora'}
                 </p>
-                <p className="font-mono text-base font-bold text-indigo-700 tabular-nums">
+                <p className="font-mono text-base font-bold text-white tabular-nums">
                   {selectedService ? formatCurrencyPEN(selectedService.price) : 'S/ 0.00'}
                 </p>
               </div>
               <button
                 type="submit"
                 disabled={submitting || !selectedService || !selectedSlot}
-                className="min-h-[48px] px-5 py-3 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-500 text-white font-semibold text-sm rounded-xl shadow-md flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer"
+                className="min-h-[48px] px-5 py-3 bg-[#6366f1] hover:bg-[#4f46e5] disabled:bg-[#161b26] disabled:text-[#8b9bb4]/50 text-white font-bold text-sm rounded-lg shadow-[0_4px_16px_rgba(99,102,241,0.25)] flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer"
               >
                 {submitting ? (
                   <>

@@ -2,13 +2,19 @@
 
 @theme {
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+
   html {
     font-family: var(--font-sans);
+    background-color: #090a0f;
+    color: #f0f4fc;
     scroll-behavior: smooth;
   }
 
@@ -22,6 +28,10 @@
 }
 
 @media print {
+  body {
+    background: #ffffff !important;
+    color: #090a0f !important;
+  }
   .no-print {
     display: none !important;
   }
@@ -31,7 +41,13 @@
     align-items: center;
     justify-content: center;
     padding: 2rem;
+    background: #ffffff !important;
+    color: #090a0f !important;
     border: none !important;
     box-shadow: none !important;
+  }
+  .print-only-qr h3,
+  .print-only-qr p {
+    color: #090a0f !important;
   }
 }

@@ -111,10 +111,8 @@ export default function ScheduleTab({
     <form onSubmit={handleSaveSchedule} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-            Horarios de atención
-          </h2>
-          <p className="text-sm text-slate-600 mt-0.5">
+          <h2 className="text-xl sm:text-2xl font-bold text-white">Horarios de atención</h2>
+          <p className="text-sm text-[#8b9bb4] mt-0.5">
             Define tus horas de apertura y cierre o marca los días que permaneces cerrado.
           </p>
         </div>
@@ -122,7 +120,7 @@ export default function ScheduleTab({
         <button
           type="submit"
           disabled={saving}
-          className="min-h-[44px] px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-semibold rounded-xl shadow-sm inline-flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer"
+          className="min-h-[44px] px-5 py-2.5 bg-[#6366f1] hover:bg-[#4f46e5] disabled:opacity-60 text-white text-sm font-semibold rounded-lg shadow-[0_4px_16px_rgba(99,102,241,0.25)] inline-flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer"
         >
           {saving ? (
             <>
@@ -141,32 +139,32 @@ export default function ScheduleTab({
       </div>
 
       {error && (
-        <div className="p-3 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl">
+        <div className="p-3 text-sm text-rose-300 bg-rose-500/15 border border-rose-500/30 rounded-lg">
           {error}
         </div>
       )}
 
-      <div className="bg-white border border-slate-200/80 shadow-md rounded-2xl divide-y divide-slate-100">
+      <div className="bg-[#11141e] border border-white/[0.08] rounded-2xl divide-y divide-white/[0.06]">
         {rows.map((row) => (
           <div
             key={row.day_of_week}
             className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
           >
-            <div className="flex items-center justify-between sm:justify-start gap-4 min-w-[160px]">
-              <span className="text-sm sm:text-base font-semibold text-slate-900 w-24">
+            <div className="flex items-center justify-between sm:justify-start gap-4 min-w-[170px]">
+              <span className="text-sm sm:text-base font-semibold text-white w-24">
                 {row.label}
               </span>
 
               <button
                 type="button"
                 onClick={() => updateRow(row.day_of_week, { is_closed: !row.is_closed })}
-                className={`min-h-[36px] px-3 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                className={`min-h-[34px] px-3 py-1 rounded font-mono text-[11px] font-bold border transition-colors cursor-pointer ${
                   row.is_closed
-                    ? 'bg-slate-100 border-slate-200 text-slate-600'
-                    : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                    ? 'bg-white/[0.05] border-white/[0.08] text-[#8b9bb4]'
+                    : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
                 }`}
               >
-                {row.is_closed ? 'Cerrado' : 'Abierto'}
+                {row.is_closed ? 'CERRADO' : 'ABIERTO'}
               </button>
             </div>
 
@@ -178,20 +176,20 @@ export default function ScheduleTab({
                   onChange={(e) =>
                     updateRow(row.day_of_week, { start_time: e.target.value })
                   }
-                  className="min-h-[42px] px-3 py-1.5 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="min-h-[42px] px-3 py-1.5 text-sm font-mono bg-[#090b10] border border-white/[0.08] text-white rounded-lg outline-none focus:border-[#6366f1]"
                 />
-                <span className="text-sm text-slate-400">a</span>
+                <span className="text-sm text-[#8b9bb4]">a</span>
                 <input
                   type="time"
                   value={row.end_time}
                   onChange={(e) =>
                     updateRow(row.day_of_week, { end_time: e.target.value })
                   }
-                  className="min-h-[42px] px-3 py-1.5 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                  className="min-h-[42px] px-3 py-1.5 text-sm font-mono bg-[#090b10] border border-white/[0.08] text-white rounded-lg outline-none focus:border-[#6366f1]"
                 />
               </div>
             ) : (
-              <p className="text-xs text-slate-400 sm:text-right">
+              <p className="text-xs text-[#8b9bb4] sm:text-right">
                 No se mostrarán citas disponibles este día
               </p>
             )}

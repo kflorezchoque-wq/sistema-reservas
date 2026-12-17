@@ -12,7 +12,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { neon } from '../../lib/neon';
-import { extractErrorMessage } from '../../lib/auth';
+import { extractErrorMessage, isDataApiConfigured } from '../../lib/auth';
 import { updateDemoSubscriptionStatus } from '../../lib/demoMode';
 import type { Business, SubscriptionStatus } from '../../types/database';
 
@@ -140,17 +140,26 @@ export default function SubscriptionControl({
     setUpdatingTo(nextStatus);
     setFeedback(null);
 
+    const shouldUpdateDemo = isDemoMode || !isDataApiConfigured() || business.id === 'demo-barberia-1';
+
     try {
-      if (isDemoMode) {
+      if (shouldUpdateDemo) {
         updateDemoSubscriptionStatus(nextStatus);
       } else {
-        const { error: upErr } = await neon
+        const { data: updatedRows, error: upErr } = await neon
           .from('businesses')
           .update({ subscription_status: nextStatus })
-          .eq('id', business.id);
+          .eq('id', business.id)
+          .select();
 
         if (upErr) {
-          throw new Error(upErr.message);
+          throw upErr;
+        }
+
+        if (!updatedRows || updatedRows.length === 0) {
+          throw new Error(
+            'Neon no actualizó el registro. Verifica las políticas RLS de UPDATE en la tabla businesses.'
+          );
         }
       }
 
@@ -158,7 +167,7 @@ export default function SubscriptionControl({
       await onRefresh();
 
       const chosen = STATUS_OPTIONS.find((opt) => opt.value === nextStatus)!;
-      const suffix = isDemoMode ? ' (guardado en modo prueba local)' : '';
+      const suffix = shouldUpdateDemo ? ' (guardado en modo prueba local)' : ' directo en Neon';
       setFeedback({
         type: 'success',
         message:
@@ -171,7 +180,7 @@ export default function SubscriptionControl({
         type: 'error',
         message: extractErrorMessage(
           err,
-          'No se pudo actualizar el estado de suscripción.'
+          'No se pudo actualizar el estado de suscripción en Neon.'
         ),
       });
     } finally {

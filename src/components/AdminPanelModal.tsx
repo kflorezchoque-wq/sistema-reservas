@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { neon } from '../lib/neon';
-import { extractErrorMessage, isNeonConfigured } from '../lib/auth';
+import { extractErrorMessage, isDataApiConfigured } from '../lib/auth';
 import {
   getDemoAdminBusinesses,
   updateAnyDemoBusinessStatus,
@@ -184,6 +184,7 @@ export default function AdminPanelModal({
 
   const [loadingList, setLoadingList] = useState(false);
   const [usingDemoData, setUsingDemoData] = useState(false);
+  const [neonError, setNeonError] = useState<string | null>(null);
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -204,8 +205,9 @@ export default function AdminPanelModal({
   const loadBusinesses = async () => {
     setLoadingList(true);
     setFeedback(null);
+    setNeonError(null);
 
-    if (!isNeonConfigured()) {
+    if (!isDataApiConfigured()) {
       setBusinesses(getDemoAdminBusinesses());
       setUsingDemoData(true);
       setLoadingList(false);
@@ -219,24 +221,29 @@ export default function AdminPanelModal({
         .order('name', { ascending: true });
 
       if (error) {
-        throw new Error(error.message);
+        throw error;
       }
 
       const list = (data as Business[]) || [];
-      if (list.length === 0) {
-        // Si Neon no tiene registros accesibles (por RLS anónimo o entorno demo), mostrar demo local
-        setBusinesses(getDemoAdminBusinesses());
-        setUsingDemoData(true);
-      } else {
-        setBusinesses(list);
-        setUsingDemoData(false);
-      }
-    } catch {
-      setBusinesses(getDemoAdminBusinesses());
-      setUsingDemoData(true);
+      setBusinesses(list);
+      setUsingDemoData(false);
+    } catch (err) {
+      const exactMessage = extractErrorMessage(
+        err,
+        'Error al conectar con Neon Data API.'
+      );
+      setNeonError(exactMessage);
+      setBusinesses([]);
+      setUsingDemoData(false);
     } finally {
       setLoadingList(false);
     }
+  };
+
+  const handleLoadLocalDemoFallback = () => {
+    setBusinesses(getDemoAdminBusinesses());
+    setUsingDemoData(true);
+    setFeedback(null);
   };
 
   const handlePinSubmit = (e: React.FormEvent) => {
@@ -287,28 +294,34 @@ export default function AdminPanelModal({
         setBusinesses(updated);
         onDemoBusinessUpdated?.();
       } else {
-        const { error } = await neon
+        const { data: updatedRows, error } = await neon
           .from('businesses')
           .update({ subscription_status: nextStatus })
-          .eq('id', biz.id);
+          .eq('id', biz.id)
+          .select();
 
         if (error) {
-          throw new Error(error.message);
+          throw error;
         }
 
+        if (!updatedRows || updatedRows.length === 0) {
+          throw new Error(
+            'Neon no devolvió filas actualizadas. Verifica las políticas RLS de UPDATE en la tabla businesses.'
+          );
+        }
+
+        const updatedRow = updatedRows[0] as Business;
         setBusinesses((prev) =>
-          prev.map((item) =>
-            item.id === biz.id ? { ...item, subscription_status: nextStatus } : item
-          )
+          prev.map((item) => (item.id === biz.id ? updatedRow : item))
         );
       }
 
       const chosen = PLAN_OPTIONS.find((p) => p.value === nextStatus)!;
       setFeedback({
         type: 'success',
-        message: `${biz.name}: estado cambiado a ${chosen.label} (${nextStatus})${
-          usingDemoData ? ' en modo prueba local' : ''
-        }.`,
+        message: `${biz.name}: estado guardado ${
+          usingDemoData ? 'en modo prueba local' : 'directo en Neon'
+        } como ${chosen.label} (${nextStatus}).`,
       });
     } catch (err) {
       setFeedback({
@@ -514,10 +527,45 @@ export default function AdminPanelModal({
 
           {/* Cuerpo desplazable */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
-            {usingDemoData && (
+            {neonError && (
+              <div className="p-4 rounded-xl bg-rose-500/15 border border-rose-500/40 space-y-3">
+                <div className="flex items-start gap-2.5 text-xs sm:text-sm text-rose-200">
+                  <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <div className="space-y-1 min-w-0">
+                    <p className="font-bold text-white">Error real de conexión o permisos en Neon</p>
+                    <p className="font-mono text-xs break-words text-rose-200">{neonError}</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={loadBusinesses}
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    Reintentar conexión con Neon
+                  </button>
+                  {!usingDemoData && (
+                    <button
+                      type="button"
+                      onClick={handleLoadLocalDemoFallback}
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#161b26] hover:bg-white/[0.06] border border-white/[0.1] text-xs font-semibold text-amber-300 cursor-pointer"
+                    >
+                      Cargar Barbería Demo local mientras tanto
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {usingDemoData && !isDataApiConfigured() && (
               <div className="px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
-                Sin conexión directa a Neon en esta vista previa: mostrando datos locales de
-                prueba. Los cambios se guardan en este navegador.
+                VITE_NEON_DATA_API_URL no está configurada: mostrando datos locales de prueba.
+              </div>
+            )}
+
+            {usingDemoData && isDataApiConfigured() && (
+              <div className="px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+                Visualizando Barbería Demo en modo local (los cambios aquí no se envían a Neon).
               </div>
             )}
 
@@ -712,8 +760,27 @@ export default function AdminPanelModal({
                   <p className="text-sm">Cargando negocios...</p>
                 </div>
               ) : filteredBusinesses.length === 0 ? (
-                <div className="bg-[#11141e] border border-white/[0.08] rounded-2xl p-8 text-center text-sm text-[#8b9bb4]">
-                  No hay negocios que coincidan con el filtro seleccionado.
+                <div className="bg-[#11141e] border border-white/[0.08] rounded-2xl p-8 text-center text-sm text-[#8b9bb4] space-y-3">
+                  {businesses.length === 0 && !neonError && !usingDemoData ? (
+                    <>
+                      <p>
+                        Neon Data API respondió 0 negocios visibles en la tabla{' '}
+                        <span className="font-mono text-white">businesses</span> (verifica
+                        si hay registros creados o las políticas RLS de lectura).
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleLoadLocalDemoFallback}
+                        className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-[#161b26] hover:bg-white/[0.06] border border-white/[0.1] text-xs font-semibold text-amber-300 cursor-pointer"
+                      >
+                        Probar con Barbería Demo local
+                      </button>
+                    </>
+                  ) : neonError ? (
+                    <p>Corrige el error de Neon arriba o carga Barbería Demo local para probar.</p>
+                  ) : (
+                    <p>No hay negocios que coincidan con el filtro seleccionado.</p>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-3">

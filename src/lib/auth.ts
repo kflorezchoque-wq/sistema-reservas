@@ -6,18 +6,32 @@ export function extractErrorMessage(err: unknown, fallback = 'Ocurrió un error 
   if (typeof err === 'string') return err;
   if (typeof err === 'object') {
     const anyErr = err as Record<string, unknown>;
-    if (typeof anyErr.message === 'string' && anyErr.message.trim()) {
-      return anyErr.message;
+    const baseMsg =
+      typeof anyErr.message === 'string' && anyErr.message.trim()
+        ? anyErr.message.trim()
+        : anyErr.error &&
+            typeof anyErr.error === 'object' &&
+            typeof (anyErr.error as Record<string, unknown>).message === 'string'
+          ? String((anyErr.error as Record<string, unknown>).message).trim()
+          : '';
+
+    const parts: string[] = [];
+    if (baseMsg) parts.push(baseMsg);
+
+    if (typeof anyErr.details === 'string' && anyErr.details.trim()) {
+      parts.push(anyErr.details.trim());
     }
-    if (
-      anyErr.error &&
-      typeof anyErr.error === 'object' &&
-      typeof (anyErr.error as Record<string, unknown>).message === 'string'
-    ) {
-      return (anyErr.error as Record<string, unknown>).message as string;
+    if (typeof anyErr.hint === 'string' && anyErr.hint.trim()) {
+      parts.push(`Hint: ${anyErr.hint.trim()}`);
     }
     if (typeof anyErr.code === 'string' && anyErr.code.trim()) {
-      return anyErr.code;
+      parts.push(`(código: ${anyErr.code.trim()})`);
+    } else if (typeof anyErr.status === 'number') {
+      parts.push(`(HTTP ${anyErr.status})`);
+    }
+
+    if (parts.length > 0) {
+      return parts.join(' — ');
     }
   }
   return fallback;
@@ -37,9 +51,14 @@ export function isPreviewOriginOrNetworkError(message: string): boolean {
   );
 }
 
+export function isDataApiConfigured(): boolean {
+  return Boolean(String(import.meta.env.VITE_NEON_DATA_API_URL ?? '').trim());
+}
+
 export function isNeonConfigured(): boolean {
   return Boolean(
-    import.meta.env.VITE_NEON_AUTH_URL && import.meta.env.VITE_NEON_DATA_API_URL
+    String(import.meta.env.VITE_NEON_AUTH_URL ?? '').trim() &&
+      String(import.meta.env.VITE_NEON_DATA_API_URL ?? '').trim()
   );
 }
 

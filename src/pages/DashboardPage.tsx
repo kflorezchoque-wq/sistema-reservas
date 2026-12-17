@@ -12,7 +12,12 @@ import {
   Scissors,
 } from 'lucide-react';
 import { neon } from '../lib/neon';
-import { extractErrorMessage, getCurrentUser, signOutUser } from '../lib/auth';
+import {
+  extractErrorMessage,
+  getCurrentUser,
+  isDataApiConfigured,
+  signOutUser,
+} from '../lib/auth';
 import {
   disableDemoSession,
   getDemoState,
@@ -59,30 +64,103 @@ export default function DashboardPage() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
+  const [neonDiagnosticError, setNeonDiagnosticError] = useState<string | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [availability, setAvailability] = useState<Availability[]>([]);
 
+  const loadBusinessChildrenFromNeon = async (biz: Business) => {
+    const [apptRes, servRes, staffRes, availRes] = await Promise.all([
+      neon
+        .from('appointments')
+        .select('*')
+        .eq('business_id', biz.id)
+        .order('appointment_date', { ascending: true })
+        .order('start_time', { ascending: true }),
+      neon
+        .from('services')
+        .select('*')
+        .eq('business_id', biz.id)
+        .order('name', { ascending: true }),
+      neon
+        .from('staff')
+        .select('*')
+        .eq('business_id', biz.id)
+        .order('name', { ascending: true }),
+      neon.from('availability').select('*').eq('business_id', biz.id),
+    ]);
+
+    setAppointments((apptRes.data as Appointment[]) || []);
+    setServices((servRes.data as Service[]) || []);
+    setStaff((staffRes.data as StaffMember[]) || []);
+    setAvailability((availRes.data as Availability[]) || []);
+  };
+
+  const applyDemoDashboardFallback = () => {
+    const demo = getDemoState();
+    setIsDemoMode(true);
+    setUser(demo.user);
+    setBusiness(demo.business);
+    setAppointments(demo.appointments);
+    setServices(demo.services);
+    setStaff(demo.staff);
+    setAvailability(demo.availability);
+  };
+
   const loadDashboardData = async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
     setError(null);
+    setNeonDiagnosticError(null);
 
     try {
       const currentUser = await getCurrentUser();
       if (!currentUser) {
-        if (isDemoSessionActive()) {
-          const demo = getDemoState();
-          setIsDemoMode(true);
-          setUser(demo.user);
-          setBusiness(demo.business);
-          setAppointments(demo.appointments);
-          setServices(demo.services);
-          setStaff(demo.staff);
-          setAvailability(demo.availability);
+        if (!isDemoSessionActive()) {
+          navigate('/', { replace: true });
           return;
         }
-        navigate('/', { replace: true });
+
+        // Si VITE_NEON_DATA_API_URL está configurada, intentar leer directo de Neon antes de caer a modo demo
+        if (isDataApiConfigured()) {
+          try {
+            const { data: bizList, error: bizErr } = await neon
+              .from('businesses')
+              .select('*')
+              .order('name', { ascending: true })
+              .limit(1);
+
+            if (bizErr) {
+              throw bizErr;
+            }
+
+            if (bizList && bizList.length > 0) {
+              const liveBiz = bizList[0] as Business;
+              setIsDemoMode(false);
+              setUser({
+                id: liveBiz.owner_id,
+                email: 'admin@turnope.pe',
+                name: liveBiz.name,
+              });
+              setBusiness(liveBiz);
+              await loadBusinessChildrenFromNeon(liveBiz);
+              return;
+            }
+
+            setNeonDiagnosticError(
+              'Neon Data API respondió 0 negocios visibles para lectura sin sesión (verifica si hay negocios creados o las políticas RLS de SELECT en businesses).'
+            );
+          } catch (neonErr) {
+            setNeonDiagnosticError(
+              extractErrorMessage(
+                neonErr,
+                'Error de conexión, origen o permisos al consultar businesses en Neon.'
+              )
+            );
+          }
+        }
+
+        applyDemoDashboardFallback();
         return;
       }
 
@@ -95,7 +173,7 @@ export default function DashboardPage() {
         .eq('owner_id', currentUser.id)
         .limit(1);
 
-      if (bizErr) throw new Error(bizErr.message);
+      if (bizErr) throw bizErr;
 
       if (!bizList || bizList.length === 0) {
         navigate('/', { replace: true });
@@ -104,46 +182,17 @@ export default function DashboardPage() {
 
       const biz = bizList[0] as Business;
       setBusiness(biz);
-
-      const [apptRes, servRes, staffRes, availRes] = await Promise.all([
-        neon
-          .from('appointments')
-          .select('*')
-          .eq('business_id', biz.id)
-          .order('appointment_date', { ascending: true })
-          .order('start_time', { ascending: true }),
-        neon
-          .from('services')
-          .select('*')
-          .eq('business_id', biz.id)
-          .order('name', { ascending: true }),
-        neon
-          .from('staff')
-          .select('*')
-          .eq('business_id', biz.id)
-          .order('name', { ascending: true }),
-        neon
-          .from('availability')
-          .select('*')
-          .eq('business_id', biz.id),
-      ]);
-
-      setAppointments((apptRes.data as Appointment[]) || []);
-      setServices((servRes.data as Service[]) || []);
-      setStaff((staffRes.data as StaffMember[]) || []);
-      setAvailability((availRes.data as Availability[]) || []);
+      await loadBusinessChildrenFromNeon(biz);
     } catch (err) {
+      const exactMsg = extractErrorMessage(
+        err,
+        'No se pudo cargar tu panel de administración desde Neon.'
+      );
       if (isDemoSessionActive()) {
-        const demo = getDemoState();
-        setIsDemoMode(true);
-        setUser(demo.user);
-        setBusiness(demo.business);
-        setAppointments(demo.appointments);
-        setServices(demo.services);
-        setStaff(demo.staff);
-        setAvailability(demo.availability);
+        setNeonDiagnosticError(exactMsg);
+        applyDemoDashboardFallback();
       } else {
-        setError(extractErrorMessage(err, 'No se pudo cargar tu panel de administración.'));
+        setError(exactMsg);
       }
     } finally {
       setLoading(false);
@@ -311,12 +360,29 @@ export default function DashboardPage() {
       {/* Contenido Principal */}
       <main className="flex-1 lg:pl-64 pb-20 lg:pb-12">
         <div className="max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6">
+          {neonDiagnosticError && (
+            <div className="px-4 py-3 rounded-2xl bg-rose-500/15 border border-rose-500/35 space-y-2">
+              <div className="text-xs text-rose-200 space-y-1">
+                <p className="font-bold text-white">Error al leer businesses en Neon:</p>
+                <p className="font-mono break-words">{neonDiagnosticError}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => loadDashboardData(true)}
+                className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-xs font-semibold text-white cursor-pointer"
+              >
+                Reintentar Neon
+              </button>
+            </div>
+          )}
+
           {isDemoMode && (
             <div className="px-4 py-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="text-xs text-amber-200">
                 <span className="font-mono font-bold text-amber-300 mr-2">MODO PRUEBA LOCAL</span>
-                Estás administrando <strong className="text-white">{business.name}</strong> sin sesión
-                de Auth. Los cambios se guardan localmente en este navegador.
+                {isDataApiConfigured()
+                  ? `Usando ${business.name} de respaldo local. Revisa el mensaje de Neon arriba si esperabas tus datos reales.`
+                  : `Estás administrando ${business.name} sin VITE_NEON_DATA_API_URL configurada. Los cambios se guardan en este navegador.`}
               </div>
               <button
                 type="button"
